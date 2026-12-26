@@ -150,8 +150,47 @@ function ago(t) {
   return s < 60 ? "şimdi" : s < 3600 ? Math.floor(s / 60) + " dk" : s < 86400 ? Math.floor(s / 3600) + " sa" : Math.floor(s / 86400) + " gün";
 }
 const nameOf = w => w === "me" ? me.name : w;
+/* Bot profil resimleri: internetsiz çalışsın diye burada çizilir. h = renk, r = 0-1 arası rastgele sayı */
+const R = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+const O = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const P = (d, c, more = "") => `<path d="${d}" fill="${c}" ${more}/>`;
+const H = (h, s, l) => `hsl(${Math.round(h) % 360},${s}%,${l}%)`;
+const stroke = (c, w) => `stroke="${c}" stroke-width="${w}" stroke-linecap="round"`;
+const PICS = [
+  // gün batımı
+  (h, r) => R(0, 0, 100, 100, H(10 + r * 35, 85, 68)) + O(30 + r * 40, 56, 17, "#fff1b8") + R(0, 60, 100, 40, H(200 + r * 50, 45, 38)) + R(22 + r * 40, 68, 34, 3, "#fff1b8") + R(28 + r * 40, 77, 20, 3, "#fff1b8"),
+  // kedi
+  (h, r) => { const c = pickBy(r, ["#e09a4f", "#8b8580", "#3c3836", "#f3e9da"]), e = c === "#f3e9da" ? "#3c3836" : "#fff"; return R(0, 0, 100, 100, H(h, 45, 72)) + P("M22 52L25 18L46 34H54L75 18L78 52Z", c) + O(50, 58, 29, c) + O(39, 54, 5, e) + O(61, 54, 5, e) + P("M46 64H54L50 69Z", "#d9707f") + P("M18 64L34 67M82 64L66 67M18 74L34 72M82 74L66 72", "none", stroke(e, 1.5)); },
+  // çiçek
+  (h, r) => R(0, 0, 100, 100, H(h + 150, 35, 80)) + P("M50 55V100", "none", stroke("#4c8a4a", 5)) + [0, 1, 2, 3, 4, 5].map(i => O(50 + 19 * Math.cos(i * 1.047 + r), 44 + 19 * Math.sin(i * 1.047 + r), 13, H(h, 70, 62))).join("") + O(50, 44, 11, "#f6c945"),
+  // dağ
+  (h, r) => R(0, 0, 100, 100, H(195 + r * 40, 60, 78)) + O(76, 24, 9, "#fff6cf") + P("M-5 85L35 28L75 85Z", H(h, 20, 42)) + P("M24 44L35 28L46 44L40 41L35 47L30 41Z", "#fff") + P("M35 90L70 45L110 90Z", H(h, 22, 32)) + R(0, 80, 100, 20, "#4f8a55"),
+  // nazar boncuğu
+  (h) => R(0, 0, 100, 100, H(h, 40, 82)) + O(50, 50, 36, "#1c3fa0") + O(50, 50, 24, "#fff") + O(50, 50, 16, "#58b4e5") + O(50, 50, 8, "#111"),
+  // çay
+  (h) => R(0, 0, 100, 100, H(h, 40, 74)) + O(50, 82, 30, "#fff") + O(50, 82, 24, "#d5463f") + P("M34 24H66Q58 44 64 60Q68 78 58 82H42Q32 78 36 60Q42 44 34 24Z", "#fff") + P("M37 32H63Q56 46 61 60Q65 75 57 79H43Q35 75 39 60Q44 46 37 32Z", "#b3361c"),
+  // kalp
+  (h, r) => R(0, 0, 100, 100, H(h, 55, 84)) + P("M50 82C22 60 16 46 20 34C26 20 44 20 50 34C56 20 74 20 80 34C84 46 78 60 50 82Z", H(340 + r * 30, 75, 56)) + O(34, 38, 5, "#fff"),
+  // gece
+  (h, r) => R(0, 0, 100, 100, H(225 + r * 50, 45, 22)) + O(56, 42, 22, "#f8eab8") + O(66, 35, 20, H(225 + r * 50, 45, 22)) + [[20, 22], [30, 58], [82, 66], [78, 18], [14, 78]].map(([x, y]) => O(x, y, 2, "#fff")).join("") + P("M0 100V84Q30 70 55 84T100 80V100Z", "#10131f"),
+  // gülen yüz
+  (h, r) => R(0, 0, 100, 100, H(h, 60, 70)) + O(50, 52, 32, "#fbd04c") + (r > .5 ? P("M24 42H76L72 56H54L50 47L46 56H28Z", "#222") : O(39, 46, 4.5, "#222") + O(61, 46, 4.5, "#222")) + P("M34 62Q50 80 66 62", "none", stroke("#222", 4)),
+  // deniz ve yelkenli
+  (h) => R(0, 0, 100, 100, "#a9dcef") + P("M50 18V64H24Z", "#fff") + P("M54 28V64H76Z", H(h, 70, 58)) + P("M20 67H80L70 80H30Z", "#7b4a2c") + P("M0 78Q12 71 25 78T50 78T75 78T100 78V100H0Z", "#2580ab")
+];
+const pickBy = (r, a) => a[Math.floor(r * a.length)];
+const botPics = new Map();
+function botPic(name) {
+  if (!botPics.has(name)) {
+    let n = 2166136261; for (const c of name) n = Math.imul(n ^ c.codePointAt(0), 16777619) >>> 0;
+    n = Math.imul(n ^ n >>> 15, 2246822519) >>> 0; n = (n ^ n >>> 13) >>> 0;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${PICS[n % PICS.length](n >>> 5, (n >>> 9) % 1000 / 1000)}</svg>`;
+    botPics.set(name, "data:image/svg+xml," + encodeURIComponent(svg));
+  }
+  return botPics.get(name);
+}
 function avatar(w) {
-  const n = nameOf(w), pic = w === "me" && me.pic;
+  const n = nameOf(w), pic = w === "me" ? me.pic : botPic(w);
   return `<span class="av" aria-hidden="true" style="background-color:${color(n)}${pic ? `;background-image:url('${pic}')` : ""}">${pic ? "" : esc([...n][0].toLocaleUpperCase("tr"))}</span>`;
 }
 let toastTimer;
