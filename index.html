@@ -112,12 +112,16 @@ const BOT_GROUPS = {
   genc: ["Zeynep","Elif","Ecrin","Defne","Berkay","Emre","Kaan","İrem","Yusuf","Melis","Arda","Buse","zeynep07","berkay_61","elif2008","emre1905","kaan34","melis.35","arda1907"],
   normal: ["Ayşe","Merve","Büşra","Esra","Kübra","Selin","Derya","Özlem","Gamze","Tuğba","Mustafa","Ahmet","Ali","Burak","Murat","Seda","Pınar","Hakan","ayse34","ayse_1992","merve06","mustafa42","selin.16","burak1903","esra55","ali_27"]
 };
-const BIO = { teyze:"Çayı demledim, videolara bakıyorum.", genc:"Bütün gün kaydırıyorum.", normal:"Beğenmeden geçmem." };
+// Profil resimleri: "resimler" klasöründeki dosya adları (.jpg)
+const PHOTOS = {"Fatma":"foto-82", "Hatice":"foto-106", "Emine":"foto-75", "Hacer":"foto-30", "Şerife":"foto-102", "Nurten":"foto-24", "Sevim":"foto-63", "Gülsüm":"foto-90", "Mehmet":"harita", "Hüseyin":"foto-85", "fatma1965":"foto-40", "emine_58":"foto-104", "hatice1971":"foto-107", "nurten62":"foto-78", "huseyin1960":"foto-54", "Zeynep":"foto-237", "Elif":"foto-1025", "Ecrin":"foto-56", "Defne":"foto-108", "Berkay":"foto-96", "Emre":"foto-111", "Kaan":"foto-582", "İrem":"foto-39", "Yusuf":"foto-433", "Melis":"foto-219", "Arda":"foto-57", "Buse":"foto-21", "zeynep07":"baykus", "berkay_61":"bocek", "elif2008":"foto-103", "emre1905":"foto-43", "kaan34":"foto-84", "melis.35":"foto-1074", "arda1907":"foto-73", "Ayşe":"foto-169", "Merve":"foto-10", "Büşra":"foto-12", "Esra":"foto-1003", "Kübra":"foto-15", "Selin":"foto-17", "Derya":"foto-28", "Özlem":"foto-29", "Gamze":"foto-35", "Tuğba":"foto-200", "Mustafa":"foto-41", "Ahmet":"foto-42", "Ali":"foto-45", "Burak":"foto-49", "Murat":"foto-55", "Seda":"foto-58", "Pınar":"foto-61", "Hakan":"foto-69", "ayse34":"foto-1084", "ayse_1992":"foto-76", "merve06":"foto-77", "mustafa42":"foto-83", "selin.16":"foto-95", "burak1903":"foto-99", "esra55":"foto-101", "ali_27":"foto-110"};
+const BIO = { teyze:"Çayı demledim, videolara bakıyorum.", genc:"Bütün gün kaydırıyorum.", normal:"Akışta geziniyorum." };
 const TALK = {
   teyze: ["Maşallah kuzum 🧿","Allah nazardan saklasın","Aferin evladım, çok güzel olmuş","Annene selam söyle","Ellerine sağlık yavrum 🌹","Bunu gelinime de gösterdim, bayıldı","Gözlüğümü taktım öyle izledim, çok güzel","Kendine dikkat et kuzum","🌹🌹🌹","Hayırlı günler, çok beğendim"],
   genc: ["efsane olmuş kanka 🔥","abi bu ne ya 😂😂","3. kez izliyorum yardım edin","bunu keşfete düşürün","çok iyiii","yaa bayıldım 😍","part 2 gelsin","hikayeme attım bile","kalite akıyor","🔥🔥🔥"],
   normal: ["Çok güzel olmuş 👏","Harika bir paylaşım!","Buna bayıldım 😍","Devamını bekliyoruz","Ellerine sağlık","Günümü güzelleştirdin","Nerede çektin bunu?","Emeğine sağlık, süper","Hangi telefonla çektin?","Bunu arkadaşıma da gönderdim"]
 };
+// Gönderiyi beğenmeyen botların yazdıkları
+const MEH = ["Bence olmamış","Bana göre değil","Daha iyisini yaparsın","Eh işte 😐","Pek sarmadı","Öncekiler daha iyiydi sanki","Çok bir şey anlamadım","Ortalama olmuş","Beklentim yüksekti 😕","Ben pas geçiyorum"];
 const TOPICS = [
   [["yemek","tarif","kahvaltı","pasta","kek","çay","kahve","mutfak","tatlı"],["Tarifini alabilir miyiz? 😋","Canım çekti şimdi","Afiyet olsun!","Bir tabak da bize ayır","Akşama bunu yapıyorum"]],
   [["kedi","köpek","pati","yavru","hayvan"],["Ay çok tatlı 😻","Adı ne bunun?","Patilerini yerim","Benimki de aynısını yapıyor 😂","Ona bir ödül maması borcun var"]],
@@ -191,7 +195,7 @@ function botPic(name) {
 }
 function avatar(w) {
   const n = nameOf(w), pic = w === "me" ? me.pic : botPic(w);
-  return `<span class="av" aria-hidden="true" style="background-color:${color(n)}${pic ? `;background-image:url('${pic}')` : ""}">${pic ? "" : esc([...n][0].toLocaleUpperCase("tr"))}</span>`;
+  return `<span class="av" aria-hidden="true" style="background-color:${color(n)}${pic ? `;background-image:${PHOTOS[w] ? `url('resimler/${PHOTOS[w]}.jpg'),` : ""}url('${pic}')` : ""}">${pic ? "" : esc([...n][0].toLocaleUpperCase("tr"))}</span>`;
 }
 let toastTimer;
 function toast(t) {
@@ -225,7 +229,7 @@ const saveMe = () => write(["kv"], t => t.objectStore("kv").put(me, "me")).catch
 function planBots(p) {
   const order = shuffle(BOTS), used = new Set(), cap = low(p.caption);
   const topic = TOPICS.filter(([keys]) => keys.some(k => cap.includes(k))).flatMap(t => t[1]);
-  const nLikes = 18 + Math.floor(Math.random() * (BOTS.length - 18));
+  const nLikes = Math.round(BOTS.length * (0.35 + Math.random() * 0.35)); // botların %35-70'i beğenir, gerisi beğenmez
   let t = p.ts + 1500;
   order.slice(0, nLikes).forEach((b, i) => {
     t += (i < 8 ? 1500 : i < 18 ? 8000 : 60000) * (0.5 + Math.random());
@@ -233,9 +237,12 @@ function planBots(p) {
   });
   let ct = p.ts + 4000;
   const nCom = 7 + Math.floor(Math.random() * 6);
-  shuffle(order.slice(0, nLikes)).slice(0, nCom).forEach((b, i) => {
+  const nMeh = 2 + Math.floor(Math.random() * 3);
+  const talkers = shuffle([...shuffle(order.slice(0, nLikes)).slice(0, nCom - nMeh), ...order.slice(nLikes, nLikes + nMeh)]);
+  const fans = new Set(order.slice(0, nLikes));
+  talkers.forEach((b, i) => {
     const own = TALK[b.type].filter(x => !used.has(x)), top = topic.filter(x => !used.has(x));
-    const text = pick(top.length && Math.random() < .6 ? top : own);
+    const text = pick(!fans.has(b) ? MEH.filter(x => !used.has(x)) : top.length && Math.random() < .6 ? top : own);
     used.add(text);
     ct += (i < 4 ? 5000 : 35000) * (0.5 + Math.random());
     p.events.push({ id: uid(), type: "comment", who: b.name, at: ct, text });
