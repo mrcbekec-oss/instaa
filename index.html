@@ -227,15 +227,19 @@ const CITY_TALK = {
 };
 const BIO = { teyze:["Çayı demledim, videolara bakıyorum","Torunlarım her şeyim","Örgü, çiçek, bir de telefon"], genc:["bütün gün kaydırıyorum","uykusuzum","sınav haftası bitse de rahatlasak"], normal:["Kahve olmadan güne başlayamam","Arada bir bakıp çıkıyorum","Hafta sonu insanı"] };
 const TALK = {
-  teyze: ["Maşallah kuzum 🧿","Allah nazardan saklasın","Aferin evladım","Annene selam söyle","Ellerine sağlık yavrum 🌹","Geline de gösterdim çok beğendi","Gözlüğümü yeni taktım, ne güzelmiş","Kendine dikkat et kuzum","🌹🌹🌹","Hayırlı günler, pek güzel","Oy maşallah maşallah","Torun gösterdi, ben de yazayım dedim","Rabbim hep güldürsün","Ne güzel paylaşmışsın, sağ olasın"],
-  genc: ["efsane olmuş 🔥","abi bu ne 😂😂","çok iyi yaa","yaa bayıldım 😍","niye bu kadar iyi","kalite","🔥🔥","of çok iyi","gece gece karşıma çıkan şeye bak","bunu grup sohbetine attım","asdfghj çok iyi","ciddi misin yaa","helal"],
-  normal: ["Çok güzel olmuş 👏","Bayıldım buna","Ellerine sağlık","Günümü güzelleştirdin valla","Hangi telefonla çektin?","Arkadaşa da gönderdim","Ne güzel ya","Tam bugün buna ihtiyacım vardı","Çok iyi yakalamışsın","İçim açıldı","Molada karşıma çıktı, iyi geldi","👏👏"]
+  teyze: ["Maşallah kuzum 🧿","Allah nazardan saklasın","Aferin evladım","Annene selam söyle","Ellerine sağlık yavrum 🌹","Geline de gösterdim çok beğendi","Gözlüğümü yeni taktım, ne güzelmiş","Kendine dikkat et kuzum","🌹🌹🌹","Hayırlı günler, pek güzel","Oy maşallah maşallah","Torun gösterdi, ben de yazayım dedim","Rabbim hep güldürsün","Ne güzel paylaşmışsın, sağ olasın","İçim açıldı vallahi","Komşuya da göstereceğim bunu","Bizim zamanımızda böyle şeyler yoktu, ne güzel","Eskileri hatırladım, gözlerim doldu","Çok yaşa sen","Emek var belli, ellerin dert görmesin","Pek hoş olmuş yavrum","Tebrik ederim evladım","Bir daha baktım, yine güzel","Sabah sabah yüzümü güldürdün"],
+  genc: ["efsane olmuş 🔥","abi bu ne 😂😂","çok iyi yaa","yaa bayıldım 😍","niye bu kadar iyi","kalite","🔥🔥","of çok iyi","gece gece karşıma çıkan şeye bak","bunu grup sohbetine attım","asdfghj çok iyi","ciddi misin yaa","helal","beklemiyordum ama iyiymiş","10/10","kaydettim lazım olur","tam benlik içerik","hak ettiği değeri görmüyor","bunu keşfete düşürün","hikayeme attım bile","kim çektiyse eline sağlık","iyi geldi ya","bunu günde 5 kere görsem sıkılmam","seviye atlamışsın","burası neresi böyle"],
+  normal: ["Çok güzel olmuş 👏","Bayıldım buna","Ellerine sağlık","Günümü güzelleştirdin valla","Hangi telefonla çektin?","Arkadaşa da gönderdim","Ne güzel ya","Tam bugün buna ihtiyacım vardı","Çok iyi yakalamışsın","İçim açıldı","Molada karşıma çıktı, iyi geldi","👏👏","Çok başarılı buldum","Gayet hoş, tebrikler","Bakarken gülümsedim","Bunu ne zaman çektin?","Gittikçe daha iyi oluyorsun","Çok doğal olmuş, sevdim","Sade ama güzel","Takipteyim, böyle devam","Emeğine sağlık, süper","Devamını bekliyoruz"]
 };
 // Yalnız videoya / yalnız fotoğrafa uyan yorumlar
 const MEDIA_TALK = { video: { teyze:["İki kere izledim yavrum","Sesini açamadım ama çok güzel"], genc:["3. kez izliyorum yardım edin","part 2 gelsin"], normal:["Sonuna kadar izledim","Devamı var mı?"] },
   image: { teyze:["Ne güzel çıkmış, çerçevelet bunu"], genc:["duvar kağıdı yaptım bile"], normal:["Işık çok güzel gelmiş","Çok güzel kare"] } };
 // Gönderiyi beğenmeyen botların yazdıkları
-const MEH = ["bana göre değil ama emeğine sağlık","eh işte 😐","pek sarmadı beni","öncekiler daha iyiydi sanki","ben mi anlamadım","fena değil"];
+const MEH = {
+  teyze: ["Hiç beğenmedim evladım","Bu ne biçim paylaşım yavrum","Olmamış kuzum, kusura bakma","Başım döndü bakarken","Ben bundan bir şey anlamadım","Eskiden daha güzel şeyler paylaşırdın","Ay çok kötü olmuş","Yok, ben sevmedim bunu","Vaktime yazık oldu","Bir daha çek bunu, böyle olmaz","Bana göre değil bu işler","Pek tadı yok bunun"],
+  genc: ["çok kötü olmuş","bu ne ya sil şunu 😂","aşırı sıkıcı","5 saniye dayanabildim","kamera patates mi","hiç sarmadı","0/10","uyudum 😴","bunu niye paylaştın ki","hayal kırıklığı","geçiyorum bunu","biraz cringe","abartılacak bir şey yok","daha kötüsünü görmedim 💀"],
+  normal: ["Bence çok kötü olmuş","Hiç beğenmedim","Bana göre değil","Daha iyisini yaparsın","Pek sarmadı beni","Öncekiler daha iyiydi sanki","Ortalama olmuş","Çok özensiz geldi bana","Görüntü kalitesi çok kötü","Açıkçası sıkıldım 😐","Gereksiz bir paylaşım","Beklediğim gibi çıkmadı","Yarısında kapattım","Kusura bakma ama olmamış 👎"]
+};
 // Üzücü gönderilerde herkes yalnız bunlardan yazar, kimse şaka yapmaz ya da beğenmedim demez
 const SAD = [["vefat","kaybettik","cenaze","başımız sağ","rahmet"],["Başınız sağ olsun","Allah rahmet eylesin","Çok üzüldüm, sabırlar dilerim","Mekanı cennet olsun","Allah sabır versin"]];
 const SICK = [["hastane","ameliyat","hastayım","kaza geçir"],["Geçmiş olsun","Çok geçmiş olsun, acil şifalar","Allah şifa versin","Umarım daha iyisindir, geçmiş olsun","Bir şeye ihtiyacın olursa yaz"]];
@@ -262,7 +266,7 @@ const REPLY = {
   question: ["valla ben de merak ettim","emin değilim ya","bilmiyorum ki, bilen yazsın","olabilir aslında"],
   laugh: ["😂😂","ben de çok güldüm","dimi yaa 😂"],
   bad: ["olsun, zevk meselesi","aa niye öyle dedin","tamam ya kızma 😄"],
-  any: ["aynen","aynen öyle","haklısın valla","dimi","❤️","bence de","doğru diyorsun"]
+  any: ["aynen","aynen öyle","haklısın valla","dimi","❤️","bence de","doğru diyorsun","bence öyle değil","hiç katılmıyorum","olabilir tabii","ben de tam bunu diyecektim","yok ya abartma","sen öyle diyorsan öyledir"]
 };
 
 /* Botların paylaştığı videolar: "videolar" klasöründeki .mp4 dosyaları (kaynak: mixkit.co).
@@ -428,37 +432,37 @@ function planBots(p) {
   const topics = TOPICS.filter(([keys]) => mentions(p.caption, keys));
   const fresh = a => a.filter(x => !used.has(x));
   const nLikes = Math.round(BOTS.length * (0.35 + rnd() * 0.35)); // botların %35-70'i beğenir, gerisi beğenmez
-  let t = p.ts + 3000;
+  let t = p.ts + 45000; // ilk beğeni yaklaşık bir dakika sonra, gerisi saatlere yayılır
   order.slice(0, nLikes).forEach((b, i) => {
-    t += (i < 8 ? 3000 : i < 18 ? 12000 : 60000) * (0.3 + rnd() * 1.4);
+    t += (i < 4 ? 40 : i < 12 ? 240 : 1200) * 1000 * (0.3 + rnd() * 1.4);
     p.events.push({ id: uid(), type: "like", who: b.name, at: t });
   });
-  const nCom = 7 + Math.floor(rnd() * 6), nMeh = grave ? 0 : Math.floor(rnd() * 3);
+  const nCom = 8 + Math.floor(rnd() * 7), nMeh = grave ? 0 : Math.round(nCom * (0.25 + rnd() * 0.3)); // yorumların %25-55'i kötü
   const fans = order.slice(0, nLikes), meh = new Set(order.slice(nLikes, nLikes + nMeh));
   // şehir geçiyorsa oralı olanlar kaçırmaz
   const locals = city ? order.filter(b => !meh.has(b) && homeOf(b) === city.name).slice(0, 3) : [];
   const residents = city ? order.filter(b => !meh.has(b) && !locals.includes(b) && livesOf(b) === city.name).slice(0, 1) : [];
   const near = [...locals, ...residents];
   const talkers = shuffle([...near, ...shuffle(fans.filter(b => !near.includes(b))).slice(0, Math.max(2, nCom - nMeh - near.length)), ...meh]);
-  let ct = p.ts + 6000, visits = 0;
+  let ct = p.ts + 60000, visits = 0;
   const kind = [];
   talkers.forEach((b, i) => {
     const topic = fresh(topics.flatMap(x => [...x[1], ...(b.type === "teyze" ? x[2] : b.type === "genc" ? x[3] : [])]));
     const visit = city ? fresh([...CITY_TALK.visit[b.type], ...(city.food ? CITY_TALK.food : []), ...(city.place ? CITY_TALK.place : [])]) : [];
-    const pool = grave ? fresh(grave[1]) : meh.has(b) ? fresh(MEH)
+    const pool = grave ? fresh(grave[1]) : meh.has(b) ? fresh(MEH[b.type])
       : locals.includes(b) ? fresh(CITY_TALK.home[b.type]) : residents.includes(b) ? fresh(CITY_TALK.lives[b.type])
       : visit.length && visits < 3 && rnd() < .4 ? (visits++, visit)
-      : topic.length && rnd() < .6 ? topic : fresh([...TALK[b.type], ...MEDIA_TALK[p.kind][b.type]]);
+      : topic.length && rnd() < .4 ? topic : fresh([...TALK[b.type], ...MEDIA_TALK[p.kind][b.type]]);
     if (!pool.length) return;
     const raw = pick(pool); used.add(raw);
-    ct += (i < 4 ? 9000 : 45000) * (0.3 + rnd() * 1.4);
+    ct += (i < 3 ? 100 : 900) * 1000 * (0.3 + rnd() * 1.4);
     const e = { id: uid(), type: "comment", who: b.name, at: ct, text: human(city ? fillCity(raw, city.name) : raw, b) };
     p.events.push(e);
     if (!meh.has(b) && !raw.includes("?")) kind.push(e);
   });
   const owner = BOTS.find(b => b.name === p.who);
   if (owner) { const thanks = shuffle(OWNER_THANKS); shuffle(kind).slice(0, 2).forEach((c, i) =>
-    p.events.push({ id: uid(), type: "comment", who: p.who, at: c.at + 15000 + rnd() * 60000, text: human(thanks[i], owner), parent: c.id })); }
+    p.events.push({ id: uid(), type: "comment", who: p.who, at: c.at + 60000 + rnd() * 600000, text: human(thanks[i], owner), parent: c.id })); }
 }
 /* Botların videolarını sıraya koyar; ts'si gelen akışta görünür */
 async function seedBotVideos() {
@@ -492,9 +496,9 @@ function planReply(p, c, target) {
     : city ? "city" : /\?|\b(mi|mu|misin|musun)$/.test(s) ? "question" : "any";
   const pool = kind === "sad" ? SAD[1] : kind === "sick" ? SICK[1] : kind === "city" ? CITY_TALK.reply[home === city.name ? "home" : "away"] : REPLY[kind];
   const text = human(fillCity(pick(pool), kind === "city" ? city.name : home), b);
-  p.events.push({ id: uid(), type: "comment", who, at: now + 5000 + text.length * 150 + rnd() * 15000, text, parent: c.parent || c.id, tome });
+  p.events.push({ id: uid(), type: "comment", who, at: now + 15000 + text.length * 150 + rnd() * 60000, text, parent: c.parent || c.id, tome });
   shuffle(BOTS).slice(0, 1 + Math.floor(rnd() * 4)).forEach((b, i) =>
-    p.events.push({ id: uid(), type: "clike", who: b.name, target: c.id, tome, at: now + 2000 + i * 2500 * (1 + rnd()) }));
+    p.events.push({ id: uid(), type: "clike", who: b.name, target: c.id, tome, at: now + 20000 + i * 60000 * (0.5 + rnd()) }));
 }
 const live = (p, type) => p.events.filter(e => e.type === type && e.at <= Date.now()).sort((a, b) => a.at - b.at);
 
