@@ -61,7 +61,9 @@ input[type=text],textarea{width:100%;background:var(--soft);border:1px solid var
 .pad{padding:18px 16px}
 .pad h2{margin:0 0 12px;font-size:20px}
 .prof .av{width:84px;height:84px;font-size:34px}
-.stats{display:flex;gap:20px;margin-top:4px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}
+.follow{font-weight:600;color:var(--accent);padding:4px 8px}.follow.on{color:var(--mute)}
+.people{max-height:55vh;overflow-y:auto}.people .row{margin:0;padding:7px 0;justify-content:flex-start}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:20px}
 .grid button{aspect-ratio:1;background:#000;overflow:hidden}
 .grid video,.grid img{width:100%;height:100%;object-fit:cover;pointer-events:none;display:block}
@@ -92,7 +94,7 @@ label.f{display:block;margin-bottom:12px}
   <h2>Yeni gönderi</h2>
   <label class="drop" id="drop"><span id="prev"></span><span id="dropTxt">Video veya fotoğraf seç ya da buraya sürükle</span>
     <input type="file" id="file" accept="video/*,image/*" hidden></label>
-  <textarea id="cap" rows="3" maxlength="1000" aria-label="Açıklama" placeholder="Açıklama yaz… (nerede çektin, neler oldu?)"></textarea>
+  <textarea id="cap" rows="3" maxlength="1000" aria-label="Açıklama" placeholder="Açıklama yaz…"></textarea>
   <div class="row"><button type="button" class="btn sec" data-act="close">Vazgeç</button><button class="btn" id="share" disabled>Paylaş</button></div>
 </form></dialog>
 <dialog id="edDlg"><form id="edForm">
@@ -258,7 +260,7 @@ const TOPICS = [
 ];
 const OWNER_THANKS = ["Teşekkür ederim 🥰","sağ ol canım","çok teşekkürler","eyvallah","sağ olun ❤️"];
 const REPLY = {
-  bot: ["evet botum 😄","botum evet, profilimde de yazıyor"],
+  bot: ["evet botum 😄","botum evet 😅"],
   thanks: ["ne demek","rica ederim 🥰","her zaman"],
   how: ["iyiyim sen nasılsın","iyi valla koşturma işte, sen?","çok şükür iyiyim, sen nasılsın"],
   from: ["{liyim} ben, sen nerelisin","{li}, sen?","aslen {liyim}"],
@@ -500,6 +502,33 @@ function planReply(p, c, target) {
   shuffle(BOTS).slice(0, 1 + Math.floor(rnd() * 4)).forEach((b, i) =>
     p.events.push({ id: uid(), type: "clike", who: b.name, target: c.id, tome, at: now + 20000 + i * 60000 * (0.5 + rnd()) }));
 }
+/* ---------- takip ----------
+   Bir gönderiyi beğenen botların bir kısmı biraz sonra sahibini takip eder; takip ettiğin botların çoğu da geri takip eder.
+   Hepsi gönderi kimliğinden hesaplandığı için herkeste aynı çıkar. */
+const myFollows = () => cloud ? cloud.follows : (me.follows ||= {});
+const postFans = new WeakMap();
+function fansOf(p) {
+  if (!postFans.has(p)) postFans.set(p, seeded(p.id + "takip", () => p.events.filter(e => e.type === "like" && isBot(e.who)).sort((a, b) => a.at - b.at || (a.who < b.who ? -1 : 1))
+    .map(e => ({ who: e.who, go: rnd() < .3, at: e.at + 30000 + rnd() * 1200000 })).filter(e => e.go)));
+  return postFans.get(p);
+}
+/* owner: "me" ya da "u:<kimlik>"; follows: onun takip ettikleri { kim: zaman } */
+function botFollowers(owner, follows) {
+  const first = new Map(), add = (who, at) => { if (!(first.get(who) <= at)) first.set(who, at); };
+  for (const p of posts) if (ownerOf(p) === owner) fansOf(p).forEach(f => add(f.who, f.at));
+  const key = owner === "me" ? cloud?.my || "me" : owner.slice(2);
+  for (const [w, at] of Object.entries(follows)) if (isBot(w)) seeded(key + w, () => { if (rnd() < .6) add(w, at + 60000 + rnd() * 600000); });
+  return [...first].map(([who, at]) => ({ who, at }));
+}
+const nowOnly = list => list.filter(f => f.at <= Date.now()).sort((a, b) => b.at - a.at);
+const myFollowers = () => nowOnly([...botFollowers("me", myFollows()), ...Object.entries(cloud?.followers || {}).map(([u, at]) => ({ who: "u:" + u, at }))]);
+const botCounts = w => seeded(w + "sayi", () => ({ followers: 9 + Math.floor(rnd() * 38), following: 12 + Math.floor(rnd() * 40) }));
+const followBtn = w => { const on = !!myFollows()[w]; return `<button class="follow ${on ? "on" : ""}" data-act="follow" data-name="${esc(w)}">${on ? "Takiptesin" : "Takip et"}</button>`; };
+function syncFollows() {
+  document.querySelectorAll("[data-act=follow]").forEach(b => { const on = !!myFollows()[b.dataset.name]; b.classList.toggle("on", on); b.textContent = on ? "Takiptesin" : "Takip et"; });
+  const a = $("#nFollowers"), c = $("#nFollowing");
+  if (a) { a.textContent = myFollowers().length; c.textContent = Object.keys(myFollows()).length; }
+}
 const live = (p, type) => p.events.filter(e => e.type === type && e.at <= Date.now()).sort((a, b) => a.at - b.at);
 
 /* ---------- ekranlar ---------- */
@@ -529,7 +558,7 @@ function render(focusId) {
   document.querySelectorAll("nav [data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === view));
   const m = $("#main");
   if (view === "feed") {
-    m.innerHTML = `<div class="bots" aria-label="Botlar">${[...BOTS].sort((a, b) => a.name.localeCompare(b.name, "tr")).map(b => `<button data-act="bot" data-name="${esc(b.name)}">${avatar(b.name)}${esc(b.name)}</button>`).join("")}</div>` +
+    m.innerHTML = `<div class="bots" aria-label="Kişiler">${[...BOTS].sort((a, b) => a.name.localeCompare(b.name, "tr")).map(b => `<button data-act="bot" data-name="${esc(b.name)}">${avatar(b.name)}${esc(b.name)}</button>`).join("")}</div>` +
       (shown().length ? shown().map(card).join("") : `<div class="empty"><h2>Henüz gönderi yok</h2><p>İlk videonu yükle. Ayşe, Fatma ve diğerleri bekliyor.</p><button class="btn" data-act="upload">Video yükle</button></div>`);
     shown().forEach(refresh);
     wire(m);
@@ -539,7 +568,7 @@ function render(focusId) {
   else {
     const likes = mine().reduce((s, p) => s + live(p, "like").length + (p.liked ? 1 : 0), 0);
     m.innerHTML = `<div class="pad prof"><div class="row">${avatar("me")}<div class="grow"><b style="font-size:19px">${esc(me.name)}</b>
-      <div class="stats"><span><b>${mine().length}</b> gönderi</span><span><b>${likes}</b> beğeni</span></div></div></div>
+      <div class="stats"><span><b>${mine().length}</b> gönderi</span><button data-act="people" data-k="followers"><b id="nFollowers">${myFollowers().length}</b> takipçi</button><button data-act="people" data-k="following"><b id="nFollowing">${Object.keys(myFollows()).length}</b> takip</button><span><b>${likes}</b> beğeni</span></div></div></div>
       <p>${esc(me.bio)}</p><button class="btn sec" data-act="edit">Profili düzenle</button>${cloud ? ` <button class="btn sec" data-act="logout">Çıkış yap</button>` : ""}
       ${thumbs(mine())}</div>`;
     scrollTo(0, 0);
@@ -547,7 +576,7 @@ function render(focusId) {
   badge();
 }
 const card = p => `<article class="post" id="p-${p.id}" data-id="${p.id}">
-  <div class="row top">${p.who ? `<button class="row grow" data-act="bot" data-name="${esc(p.who)}">${avatar(p.who)}<b>${esc(nameOf(p.who))}</b></button>` : `${avatar("me")}<b class="grow">${esc(me.name)}</b><button class="mute" data-act="del">Sil</button>`}</div>
+  <div class="row top">${p.who ? `<button class="row grow" data-act="bot" data-name="${esc(p.who)}">${avatar(p.who)}<b>${esc(nameOf(p.who))}</b></button>${followBtn(p.who)}` : `${avatar("me")}<b class="grow">${esc(me.name)}</b><button class="mute" data-act="del">Sil</button>`}</div>
   <div class="media" data-act="media">${mediaTag(p, 'loop preload="metadata"')}${p.kind === "video" ? `<button class="snd" data-act="sound">${muted ? "Sesi aç" : "Sesi kapat"}</button>` : ""}</div>
   <div class="body"><div class="row acts"><button data-act="like" aria-label="Beğen">${heart}</button><button data-act="focus" aria-label="Yorum yap">${bubble}</button></div>
   <div class="likes"></div>${p.caption ? `<div class="cap"><b>${esc(nameOf(ownerOf(p)))}</b> ${esc(p.caption)}</div>` : ""}
@@ -570,14 +599,14 @@ function refresh(p) {
   if (box._h !== html) { box._h = html; box.innerHTML = html; }
 }
 function notifs() {
-  return posts.flatMap(p => [
+  return [...myFollowers().map(f => ({ ...f, type: "follow" })), ...posts.flatMap(p => [
     ...(p.who && !p.quiet && p.ts <= Date.now() ? [{ type: "post", who: p.who, at: p.ts, pid: p.id }] : []),
-    ...p.events.filter(e => e.who !== "me" && (e.tome || !p.who && (e.type !== "clike" || !cloud)) && e.at <= Date.now()).map(e => ({ ...e, pid: p.id }))]).sort((a, b) => b.at - a.at);
+    ...p.events.filter(e => e.who !== "me" && (e.tome || !p.who && (e.type !== "clike" || !cloud)) && e.at <= Date.now()).map(e => ({ ...e, pid: p.id }))])].sort((a, b) => b.at - a.at);
 }
-const say = e => e.type === "post" ? "yeni bir gönderi paylaştı" : e.type === "like" ? "gönderini beğendi" : e.type === "clike" ? "yorumunu beğendi" : (e.parent ? "yanıt verdi: " : "yorum yaptı: ") + e.text;
+const say = e => e.type === "follow" ? "seni takip etmeye başladı" : e.type === "post" ? "yeni bir gönderi paylaştı" : e.type === "like" ? "gönderini beğendi" : e.type === "clike" ? "yorumunu beğendi" : (e.parent ? "yanıt verdi: " : "yorum yaptı: ") + e.text;
 function drawNotifs() {
   const l = notifs().slice(0, 100);
-  $("#main").innerHTML = `<div class="pad"><h2>Bildirimler</h2>${l.length ? l.map(e => `<button class="row n" data-act="open" data-id="${e.pid}">${avatar(e.who)}<span class="grow"><b>${esc(nameOf(e.who))}</b> ${esc(say(e))} <span class="mute">${ago(e.at)}</span></span></button>`).join("") : `<p class="mute">Bir şey paylaşınca beğeniler ve yorumlar burada görünür.</p>`}</div>`;
+  $("#main").innerHTML = `<div class="pad"><h2>Bildirimler</h2>${l.length ? l.map(e => `<button class="row n" ${e.type === "follow" ? `data-act="bot" data-name="${esc(e.who)}"` : `data-act="open" data-id="${e.pid}"`}>${avatar(e.who)}<span class="grow"><b>${esc(nameOf(e.who))}</b> ${esc(say(e))} <span class="mute">${ago(e.at)}</span></span></button>`).join("") : `<p class="mute">Bir şey paylaşınca beğeniler ve yorumlar burada görünür.</p>`}</div>`;
 }
 function badge() {
   const n = notifs().filter(e => e.at > me.seen).length, b = $("#badge");
@@ -599,8 +628,9 @@ function tick() {
   }
   if (fresh.length) {
     if (view === "notifs") { me.seen = now; saveMe(); drawNotifs(); }
-    const c = fresh.find(e => e.type === "post") || fresh.find(e => e.type === "comment"); if (c) toast(`${nameOf(c.who)} ${say(c)}`);
+    const c = fresh.find(e => e.type === "post") || fresh.find(e => e.type === "comment") || fresh.find(e => e.type === "follow"); if (c) toast(`${nameOf(c.who)} ${say(c)}`);
   }
+  if (view === "profile") syncFollows();
   badge();
 }
 
@@ -614,15 +644,32 @@ const ACT = {
   close(b) { b.closest("dialog").close(); },
   upload() { setFile(null); $("#cap").value = ""; pauseAll(); $("#upDlg").showModal(); },
   edit() { $("#edName").value = me.name; $("#edBio").value = me.bio; $("#edPic").value = ""; $("#edDlg").showModal(); },
-  bot(b) {
-    const w = b.dataset.name;
-    if (w.startsWith("u:")) {
-      const list = posts.filter(p => p.who === w);
-      $("#botBody").innerHTML = `<div class="prof"><div class="row" style="justify-content:flex-start">${avatar(w)}<div><h2 style="margin:0">${esc(nameOf(w))}</h2><span class="mute">${list.length} gönderi</span></div></div><p>${esc(cloud.users.get(w.slice(2))?.bio || "")}</p></div>${thumbs(list)}`;
-      return $("#botDlg").showModal();
-    }
-    const bot = BOTS.find(x => x.name === b.dataset.name), vids = shown().filter(p => p.who === bot.name), n = mine().flatMap(p => live(p, "comment")).filter(c => c.who === bot.name).length;
-    $("#botBody").innerHTML = `<div class="prof"><div class="row" style="justify-content:flex-start">${avatar(bot.name)}<div><h2 style="margin:0">${esc(bot.name)}</h2><span class="mute">Bot · sana ${n} yorum yaptı</span></div></div><p>${esc(homeOf(bot))} · ${esc(BIO[bot.type][[...bot.name].length % 3])}</p></div>${vids.length ? thumbs(vids) : ""}`;
+  // herhangi birinin profili
+  async bot(b) {
+    const w = b.dataset.name, bot = BOTS.find(x => x.name === w), list = shown().filter(p => p.who === w);
+    const bio = bot ? `${homeOf(bot)} · ${BIO[bot.type][[...w].length % 3]}` : cloud.users.get(w.slice(2))?.bio || "";
+    const draw = (a, c) => $("#botBody").innerHTML = `<div class="prof"><div class="row" style="justify-content:flex-start">${avatar(w)}<div><h2 style="margin:0">${esc(nameOf(w))}</h2>
+      <div class="stats"><span><b>${list.length}</b> gönderi</span><span><b>${a}</b> takipçi</span><span><b>${c}</b> takip</span></div>${followBtn(w)}</div></div><p>${esc(bio)}</p></div>${list.length ? thumbs(list) : ""}`;
+    const count = s => {
+      if (bot) { const n = botCounts(w); return draw(n.followers + Object.keys(s.followers).length, n.following); }
+      draw(nowOnly(botFollowers(w, s.follows)).length + Object.keys(s.followers).length, Object.keys(s.follows).length);
+    };
+    count({ followers: !cloud && myFollows()[w] ? { me: 1 } : {}, follows: {} });
+    $("#botBody").dataset.who = w;
+    if (!$("#botDlg").open) $("#botDlg").showModal();
+    if (cloud) { const s = await cloud.social(w); if (s && $("#botBody").dataset.who === w && $("#botDlg").open) count(s); }
+  },
+  follow(b) {
+    const w = b.dataset.name, f = myFollows(), on = !f[w];
+    if (on) f[w] = Date.now(); else delete f[w];
+    cloud ? cloud.follow(w, on) : saveMe();
+    syncFollows();
+    if (b.closest("#botDlg") && !b.closest(".people")) ACT.bot(b);
+  },
+  people(b) {
+    const k = b.dataset.k, list = k === "followers" ? myFollowers() : Object.entries(myFollows()).map(([who, at]) => ({ who, at })).sort((x, y) => y.at - x.at);
+    $("#botBody").dataset.who = "";
+    $("#botBody").innerHTML = `<h2>${k === "followers" ? "Takipçiler" : "Takip edilenler"}</h2><div class="people">${list.length ? list.map(f => `<div class="row"><button class="row grow" data-act="bot" data-name="${esc(f.who)}">${avatar(f.who)}<b>${esc(nameOf(f.who))}</b></button>${followBtn(f.who)}</div>`).join("") : `<p class="mute">${k === "followers" ? "Henüz takipçin yok. Bir şey paylaşınca gelmeye başlar." : "Henüz kimseyi takip etmiyorsun."}</p>`}</div>`;
     $("#botDlg").showModal();
   },
   like(b) { const p = postOf(b); p.liked = !p.liked; saveLike(p, "post", p.liked); refresh(p); },

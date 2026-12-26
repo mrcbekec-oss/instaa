@@ -83,13 +83,15 @@ export async function start(cfg) {
   }
   function askUsers() {
     const ids = new Set([...rawPosts, ...rawComments].map(d => d.uid));
+    Object.keys(api.followers).forEach(u => ids.add(u));
+    Object.keys(api.follows).forEach(w => { if (w.startsWith("u:")) ids.add(w.slice(2)); });
     for (const l of likes.values()) Object.keys(l).forEach(u => ids.add(u));
     for (const id of ids) if (id !== my && !asked.has(id)) {
       asked.add(id);
       F.getDoc(F.doc(fs, "users", id)).then(s => {
         const d = s.data(); if (!d) return;
         users.set(id, { name: String(d.name).slice(0, 30), bio: String(d.bio || ""), pic: okPic(d.pic) ? d.pic : "" });
-        document.querySelectorAll("[data-name]").forEach(b => { if (b.dataset.name === "u:" + id && b.closest(".post")) b.innerHTML = `${avatar("u:" + id)}<b>${esc(d.name)}</b>`; });
+        document.querySelectorAll("[data-name]").forEach(b => { if (b.dataset.name === "u:" + id && b.dataset.act === "bot" && b.closest(".post")) b.innerHTML = `${avatar("u:" + id)}<b>${esc(d.name)}</b>`; });
         if (timer) tick();
       }).catch(e => { asked.delete(id); console.error(e); });
     }
@@ -129,8 +131,25 @@ export async function start(cfg) {
   }), { rootMargin: "300px" });
 
   /* ---- index.html'in çağırdıkları ---- */
+  /* Takipler de "likes" koleksiyonunda durur, kuralı aynıdır (herkes yalnız kendi alanını yazar):
+     fw-<kişi> = onu takip edenler, fg-<kullanıcı> = onun takip ettikleri */
+  const fwId = w => "fw-" + (w.startsWith("u:") ? w.slice(2) : "bot-" + fold(w).replace(/[^a-z0-9]/g, "-"));
+  const times = (o, ok) => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => typeof v === "number" && ok(k)));
+  const readFollowers = d => times(Object.fromEntries(Object.entries(d || {}).map(([u, m]) => [u, m?.on])), okId);
+  const readFollows = (d, u) => times(d?.[u], k => isBot(k) || k.startsWith("u:") && okId(k.slice(2)));
   const api = {
-    users,
+    users, follows: {}, followers: {}, get my() { return my; },
+    follow(w, on) {
+      const v = on ? Date.now() : F.deleteField(), put = (id, x) => F.setDoc(F.doc(fs, "likes", id), { [my]: x }, { merge: true });
+      Promise.all([put(fwId(w), { on: v }), put("fg-" + my, { [w]: v })]).catch(oops);
+    },
+    async social(w) {
+      const get = id => F.getDoc(F.doc(fs, "likes", id)).then(s => s.data());
+      try {
+        const u = w.startsWith("u:") && w.slice(2), [a, b] = await Promise.all([get(fwId(w)), u ? get("fg-" + u) : null]);
+        return { followers: readFollowers(a), follows: u ? readFollows(b, u) : {} };
+      } catch (e) { console.error(e); return null; }
+    },
     lazy: el => lazyIo.observe(el),
     saveMe() {
       localStorage.setItem("seen-" + my, me.seen);
@@ -190,7 +209,7 @@ export async function start(cfg) {
 
   function stopAll() {
     stops.forEach(f => f()); likeStops.forEach(f => f()); clearInterval(timer);
-    stops = []; likeStops.clear(); likes.clear(); timer = null; my = null; posts = []; rawPosts = []; rawComments = [];
+    stops = []; likeStops.clear(); likes.clear(); timer = null; my = null; posts = []; rawPosts = []; rawComments = []; api.follows = {}; api.followers = {};
   }
   const first = (q, map, set) => new Promise((ok, no) => stops.push(F.onSnapshot(q, s => {
     set(s.docs.filter(d => okId(d.id)).map(d => map(d.id, d.data({ serverTimestamps: "estimate" }))).filter(Boolean)); ok(); changed();
@@ -201,7 +220,7 @@ export async function start(cfg) {
     const nav = document.querySelector("nav");
     if (!user) {
       nav.hidden = true;
-      $("#main").innerHTML = `<div class="empty"><h2>İnsattt'a hoş geldin</h2><p>Video paylaş, arkadaşlarının videolarına yorum yap. Ayşe, Fatma gibi hesapların bir kısmı bottur, profillerinde yazar.</p><button class="btn" data-act="login">Google ile gir</button></div>`;
+      $("#main").innerHTML = `<div class="empty"><h2>İnsattt'a hoş geldin</h2><p>Video paylaş, arkadaşlarının videolarına yorum yap. Buradaki bazı hesaplar gerçek kişi değildir, uygulamanın kendi karakterleridir.</p><button class="btn" data-act="login">Google ile gir</button></div>`;
       return;
     }
     my = user.uid; cloud = api; const mine0 = my;
@@ -211,7 +230,10 @@ export async function start(cfg) {
       me = { name: d?.name || (user.displayName || "").split(" ")[0].slice(0, 30) || "yeni kullanıcı", bio: d?.bio || "", pic: okPic(d?.pic) ? d.pic : "", seen: +localStorage.getItem("seen-" + my) || Date.now() };
       savedProfile = d ? JSON.stringify({ name: d.name, bio: d.bio, pic: d.pic }) : "";
       api.saveMe();
+      const watchDoc = (id, set) => new Promise((ok, no) => stops.push(F.onSnapshot(F.doc(fs, "likes", id), s => { set(s.data()); ok(); askUsers(); syncFollows(); }, no)));
       await Promise.all([
+        watchDoc("fw-" + my, d => api.followers = readFollowers(d)),
+        watchDoc("fg-" + my, d => api.follows = readFollows(d, mine0)),
         first(F.query(F.collection(fs, "posts"), F.orderBy("ts", "desc"), F.limit(50)),
           (id, x) => okPic(x.thumb) && okId(x.uid) && ["video", "image"].includes(x.kind) && { id, uid: x.uid, kind: x.kind, mime: /^(video|image)\//.test(x.mime) ? x.mime : "video/mp4", caption: String(x.caption), thumb: x.thumb, chunks: x.chunks, ts: x.ts.toMillis() }, v => rawPosts = v),
         first(F.query(F.collection(fs, "comments"), F.orderBy("ts", "desc"), F.limit(300)),
