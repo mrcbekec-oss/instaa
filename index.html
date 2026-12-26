@@ -139,12 +139,42 @@ const REPLY = {
   any: ["Aynen katılıyorum","Çok doğru dedin 👏","Haklısın","Kesinlikle öyle","❤️❤️","Güzel söyledin"]
 };
 
+/* Botların paylaştığı videolar: "videolar" klasöründeki .mp4 dosyaları (kaynak: mixkit.co).
+   Yeni video eklemek için dosyayı klasöre koy, buraya bir satır yaz. İlk 6'sı hazır gelir, kalanlar zamanla paylaşılır. */
+const BOT_VIDEOS = [
+  { who: "Fatma", file: "9369", caption: "Çay koydum, gelen var mı? 🫖" },
+  { who: "ayse34", file: "11307", caption: "Vapurdan İstanbul manzarası 🌊" },
+  { who: "berkay_61", file: "42541", caption: "Antrenman şart 💪⚽" },
+  { who: "Zeynep", file: "45843", caption: "Bu köpek bugün benden enerjik 😂" },
+  { who: "Ayşe", file: "31978", caption: "Yavru kediler uykuda, sessiz olun 🤫" },
+  { who: "Emine", file: "3806", caption: "Akşam yemeği hazır, salçalı köfte yaptım" },
+  { who: "Merve", file: "4119", caption: "Tatil dediğin böyle biter 🌅" },
+  { who: "zeynep07", file: "1547", caption: "İki kedi bir mama kabı 🐈" },
+  { who: "Kaan", file: "44161", caption: "Gitar çalışmaya devam 🎸" },
+  { who: "Hatice", file: "1168", caption: "Bahçenin çiçekleri açtı kuzularım 🌸" },
+  { who: "Mehmet", file: "39186", caption: "Galata'dan manzara, hayırlı günler" },
+  { who: "Selin", file: "49231", caption: "Mutfakta alev aldık 🔥 korkmayın yemek yapıyorum" },
+  { who: "Emre", file: "1494", caption: "Köpek suyu görünce durmuyor 😂" },
+  { who: "Gamze", file: "5016", caption: "Sadece deniz sesi 🌊" },
+  { who: "melis.35", file: "12977", caption: "Kapadokya gezi günlüğü 🎈" },
+  { who: "nurten62", file: "3352", caption: "Kar yağıyor, üstünüzü sıkı giyin" },
+  { who: "elif2008", file: "9278", caption: "Patates kızartması = en iyi yemek 🍟" },
+  { who: "Yusuf", file: "48634", caption: "Özgürlük böyle bir şey 🐎" }
+];
+
 /* ---------- yardımcılar ---------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-const pick = a => a[Math.floor(Math.random() * a.length)];
-const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+/* rnd normalde rastgeledir. seeded() içinde aynı anahtar hep aynı sonucu verir: botlar böylece herkeste aynı davranır. */
+let rnd = Math.random;
+function seeded(key, fn) {
+  let h = 2166136261; for (const c of key) h = Math.imul(h ^ c.codePointAt(0), 16777619);
+  rnd = () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  try { return fn(); } finally { rnd = Math.random; }
+}
+const pick = a => a[Math.floor(rnd() * a.length)];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const uid = () => (rnd === Math.random ? Date.now().toString(36) : "b") + Math.floor(rnd() * 2 ** 32).toString(36) + Math.floor(rnd() * 2 ** 32).toString(36);
 const low = s => s.toLocaleLowerCase("tr");
 const BOTS = Object.entries(BOT_GROUPS).flatMap(([type, names]) => names.map(name => ({ name, type })));
 const COLORS = ["#b5474f","#a8602a","#7a7420","#3f7d4c","#267a7d","#3b6ea5","#6a5aa8","#9a4a86"];
@@ -153,7 +183,9 @@ function ago(t) {
   const s = (Date.now() - t) / 1000;
   return s < 60 ? "şimdi" : s < 3600 ? Math.floor(s / 60) + " dk" : s < 86400 ? Math.floor(s / 3600) + " sa" : Math.floor(s / 86400) + " gün";
 }
-const nameOf = w => w === "me" ? me.name : w;
+const isBot = w => BOTS.some(b => b.name === w);
+/* w: "me", bot adı ya da online kullanıcı için "u:<kimlik>" */
+const nameOf = w => w === "me" ? me.name : w.startsWith("u:") ? cloud?.users.get(w.slice(2))?.name || "Kullanıcı" : w;
 /* Bot profil resimleri: internetsiz çalışsın diye burada çizilir. h = renk, r = 0-1 arası rastgele sayı */
 const R = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
 const O = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
@@ -194,7 +226,7 @@ function botPic(name) {
   return botPics.get(name);
 }
 function avatar(w) {
-  const n = nameOf(w), pic = w === "me" ? me.pic : botPic(w);
+  const n = nameOf(w), pic = w === "me" ? me.pic : w.startsWith("u:") ? cloud?.users.get(w.slice(2))?.pic : botPic(w);
   return `<span class="av" aria-hidden="true" style="background-color:${color(n)}${pic ? `;background-image:${PHOTOS[w] ? `url('resimler/${PHOTOS[w]}.jpg'),` : ""}url('${pic}')` : ""}">${pic ? "" : esc([...n][0].toLocaleUpperCase("tr"))}</span>`;
 }
 let toastTimer;
@@ -205,6 +237,7 @@ function toast(t) {
 }
 
 /* ---------- kayıt: her şey bu tarayıcıda, IndexedDB içinde ---------- */
+let cloud = null; // online modda online.js doldurur
 let db, posts = [], me = { name: "ben", bio: "", pic: "", seen: 0 };
 const urls = new Map();
 const openDb = () => new Promise((ok, no) => {
@@ -220,41 +253,64 @@ const read = (store, m, ...a) => new Promise((ok, no) => {
   const r = db.transaction(store).objectStore(store)[m](...a); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
 });
 const fail = e => { console.error(e); toast("Kaydedilemedi, tarayıcıda yer kalmamış olabilir"); };
+/* target: "post" ya da yorumun id'si */
+const saveLike = (p, target, on) => cloud ? cloud.like(p, target, on) : savePost(p);
 const savePost = p => write(["posts"], t => t.objectStore("posts").put(p)).catch(fail);
-const saveMe = () => write(["kv"], t => t.objectStore("kv").put(me, "me")).catch(fail);
+const saveMe = () => cloud ? cloud.saveMe() : write(["kv"], t => t.objectStore("kv").put(me, "me")).catch(fail);
 
 /* ---------- bot beyni ----------
    Botların yapacakları baştan saatleriyle yazılır; saati gelen görünür.
    Bu yüzden sayfa kapalıyken de etkileşim birikmiş olur. */
 function planBots(p) {
-  const order = shuffle(BOTS), used = new Set(), cap = low(p.caption);
+  const order = shuffle(BOTS).filter(b => b.name !== p.who), used = new Set(), cap = low(p.caption);
   const topic = TOPICS.filter(([keys]) => keys.some(k => cap.includes(k))).flatMap(t => t[1]);
-  const nLikes = Math.round(BOTS.length * (0.35 + Math.random() * 0.35)); // botların %35-70'i beğenir, gerisi beğenmez
+  const nLikes = Math.round(BOTS.length * (0.35 + rnd() * 0.35)); // botların %35-70'i beğenir, gerisi beğenmez
   let t = p.ts + 1500;
   order.slice(0, nLikes).forEach((b, i) => {
-    t += (i < 8 ? 1500 : i < 18 ? 8000 : 60000) * (0.5 + Math.random());
+    t += (i < 8 ? 1500 : i < 18 ? 8000 : 60000) * (0.5 + rnd());
     p.events.push({ id: uid(), type: "like", who: b.name, at: t });
   });
   let ct = p.ts + 4000;
-  const nCom = 7 + Math.floor(Math.random() * 6);
-  const nMeh = 2 + Math.floor(Math.random() * 3);
+  const nCom = 7 + Math.floor(rnd() * 6);
+  const nMeh = 2 + Math.floor(rnd() * 3);
   const talkers = shuffle([...shuffle(order.slice(0, nLikes)).slice(0, nCom - nMeh), ...order.slice(nLikes, nLikes + nMeh)]);
   const fans = new Set(order.slice(0, nLikes));
   talkers.forEach((b, i) => {
     const own = TALK[b.type].filter(x => !used.has(x)), top = topic.filter(x => !used.has(x));
-    const text = pick(!fans.has(b) ? MEH.filter(x => !used.has(x)) : top.length && Math.random() < .6 ? top : own);
+    const text = pick(!fans.has(b) ? MEH.filter(x => !used.has(x)) : top.length && rnd() < .6 ? top : own);
     used.add(text);
-    ct += (i < 4 ? 5000 : 35000) * (0.5 + Math.random());
+    ct += (i < 4 ? 5000 : 35000) * (0.5 + rnd());
     p.events.push({ id: uid(), type: "comment", who: b.name, at: ct, text });
   });
+  if (isBot(p.who)) shuffle(p.events.filter(e => e.type === "comment" && fans.has(BOTS.find(b => b.name === e.who)))).slice(0, 2).forEach(c =>
+    p.events.push({ id: uid(), type: "comment", who: p.who, at: c.at + 6000 + rnd() * 20000, text: pick(["Teşekkür ederim 🥰", "Sağ ol canım ❤️", "Çok teşekkürler 🙏"]), parent: c.id }));
 }
+/* Botların videolarını sıraya koyar; ts'si gelen akışta görünür */
+async function seedBotVideos() {
+  const have = new Set(posts.map(p => p.id)), first = !posts.some(p => p.who), now = Date.now(), add = [];
+  let next = Math.max(now, ...posts.filter(p => p.who).map(p => p.ts)), back = now;
+  BOT_VIDEOS.filter(v => !have.has("bot-" + v.file)).forEach((v, i) => {
+    let ts;
+    if (first && i < 6) ts = back -= (20 + rnd() * 100) * 60000;
+    else ts = next += (add.some(p => p.ts > now) ? 15 + rnd() * 30 : 2) * 60000;
+    const p = { id: "bot-" + v.file, who: v.who, file: v.file, kind: "video", caption: v.caption, ts, quiet: ts <= now, events: [], liked: false };
+    planBots(p); add.push(p);
+  });
+  if (!add.length) return;
+  posts.push(...add); sortPosts();
+  await write(["posts"], t => add.forEach(p => t.objectStore("posts").put(p)));
+}
+const sortPosts = () => posts.sort((a, b) => b.ts - a.ts);
+const shown = () => posts.filter(p => p.ts <= Date.now());
+const mine = () => posts.filter(p => !p.who);
+const ownerOf = p => p.who || "me";
 function planReply(p, c, target) {
-  const s = low(c.text), now = Date.now();
+  const s = low(c.text), now = c.at, tome = c.who === "me";
   const kind = /teşekk|sağ ?ol|eyvallah/.test(s) ? "thanks" : /selam|merhaba|naber/.test(s) ? "hello" : /\?/.test(s) ? "question" : /haha|😂|sjsj/.test(s) ? "laugh" : "any";
-  const who = target && target.who !== "me" ? target.who : pick(BOTS).name;
-  p.events.push({ id: uid(), type: "comment", who, at: now + 3000 + Math.random() * 5000, text: pick(REPLY[kind]), parent: c.parent || c.id });
-  shuffle(BOTS).slice(0, 1 + Math.floor(Math.random() * 4)).forEach((b, i) =>
-    p.events.push({ id: uid(), type: "clike", who: b.name, target: c.id, at: now + 2000 + i * 2500 * (1 + Math.random()) }));
+  const who = target && isBot(target.who) ? target.who : isBot(p.who) && rnd() < .7 ? p.who : pick(BOTS).name;
+  p.events.push({ id: uid(), type: "comment", who, at: now + 3000 + rnd() * 5000, text: pick(REPLY[kind]), parent: c.parent || c.id, tome });
+  shuffle(BOTS).slice(0, 1 + Math.floor(rnd() * 4)).forEach((b, i) =>
+    p.events.push({ id: uid(), type: "clike", who: b.name, target: c.id, tome, at: now + 2000 + i * 2500 * (1 + rnd()) }));
 }
 const live = (p, type) => p.events.filter(e => e.type === type && e.at <= Date.now()).sort((a, b) => a.at - b.at);
 
@@ -262,42 +318,51 @@ const live = (p, type) => p.events.filter(e => e.type === type && e.at <= Date.n
 let view = "feed", replyTo = {}, muted = true;
 const heart = `<svg viewBox="0 0 24 24"><path d="M12 21C5 15 3 12 3 8.500A4.700 4.700 0 0 1 12 6a4.700 4.700 0 0 1 9 2.500C21 12 19 15 12 21z"/></svg>`;
 const bubble = `<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 0-4 7.500L21 21l-1.500-4A9 9 0 0 0 21 12z"/></svg>`;
-const mediaTag = (p, extra) => p.kind === "video" ? `<video src="${urls.get(p.id)}" playsinline muted ${extra}></video>` : `<img src="${urls.get(p.id)}" alt="${esc(p.caption || "Gönderi")}">`;
+const mediaTag = (p, extra) => {
+  const u = urls.get(p.id), lazy = u ? "" : `data-load="${p.id}"`;
+  return p.kind === "video" ? `<video ${u ? `src="${u}"` : lazy} ${p.thumb ? `poster="${p.thumb}"` : ""} playsinline muted ${extra}></video>` : `<img src="${u || p.thumb}" ${lazy} alt="${esc(p.caption || "Gönderi")}">`;
+};
+const wire = root => {
+  root.querySelectorAll(".media video").forEach(watch);
+  root.querySelectorAll(".media [data-load]").forEach(el => cloud.lazy(el));
+};
 
 const io = new IntersectionObserver(es => es.forEach(e => {
   if (e.isIntersecting && !document.querySelector("dialog[open]")) { e.target.muted = muted; e.target.play().catch(() => {}); } else e.target.pause();
 }), { threshold: .6 });
 
+function watch(v) {
+  io.observe(v);
+  v.onerror = () => v.parentElement.insertAdjacentHTML("beforeend", `<div class="err">${isBot(postOf(v)?.who) ? "Video bulunamadı. “videolar” klasörü index.html ile aynı yerde olmalı." : "Tarayıcı bu video biçimini oynatamıyor. MP4 (H.264) olarak kaydedip tekrar yükle."}</div>`);
+}
+const thumbs = list => `<div class="grid">${list.map(p => `<button data-act="open" data-id="${p.id}" aria-label="${esc(p.caption || "Gönderi")}">${p.thumb ? `<img src="${p.thumb}" alt="">` : mediaTag(p, 'preload="metadata"')}</button>`).join("")}</div>`;
 function render(focusId) {
   io.disconnect();
   document.querySelectorAll("nav [data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === view));
   const m = $("#main");
   if (view === "feed") {
     m.innerHTML = `<div class="bots" aria-label="Botlar">${[...BOTS].sort((a, b) => a.name.localeCompare(b.name, "tr")).map(b => `<button data-act="bot" data-name="${esc(b.name)}">${avatar(b.name)}${esc(b.name)}</button>`).join("")}</div>` +
-      (posts.length ? posts.map(card).join("") : `<div class="empty"><h2>Henüz gönderi yok</h2><p>İlk videonu yükle. Ayşe, Fatma ve diğerleri bekliyor.</p><button class="btn" data-act="upload">Video yükle</button></div>`);
-    posts.forEach(refresh);
-    m.querySelectorAll(".media video").forEach(v => {
-      io.observe(v);
-      v.onerror = () => v.parentElement.insertAdjacentHTML("beforeend", `<div class="err">Tarayıcı bu video biçimini oynatamıyor. MP4 (H.264) olarak kaydedip tekrar yükle.</div>`);
-    });
+      (shown().length ? shown().map(card).join("") : `<div class="empty"><h2>Henüz gönderi yok</h2><p>İlk videonu yükle. Ayşe, Fatma ve diğerleri bekliyor.</p><button class="btn" data-act="upload">Video yükle</button></div>`);
+    shown().forEach(refresh);
+    wire(m);
     const f = focusId && document.getElementById("p-" + focusId);
     f ? f.scrollIntoView() : scrollTo(0, 0);
   } else if (view === "notifs") { me.seen = Date.now(); saveMe(); drawNotifs(); scrollTo(0, 0); }
   else {
-    const likes = posts.reduce((s, p) => s + live(p, "like").length + (p.liked ? 1 : 0), 0);
+    const likes = mine().reduce((s, p) => s + live(p, "like").length + (p.liked ? 1 : 0), 0);
     m.innerHTML = `<div class="pad prof"><div class="row">${avatar("me")}<div class="grow"><b style="font-size:19px">${esc(me.name)}</b>
-      <div class="stats"><span><b>${posts.length}</b> gönderi</span><span><b>${likes}</b> beğeni</span></div></div></div>
-      <p>${esc(me.bio)}</p><button class="btn sec" data-act="edit">Profili düzenle</button>
-      <div class="grid">${posts.map(p => `<button data-act="open" data-id="${p.id}" aria-label="${esc(p.caption || "Gönderi")}">${mediaTag(p, 'preload="metadata"')}</button>`).join("")}</div></div>`;
+      <div class="stats"><span><b>${mine().length}</b> gönderi</span><span><b>${likes}</b> beğeni</span></div></div></div>
+      <p>${esc(me.bio)}</p><button class="btn sec" data-act="edit">Profili düzenle</button>${cloud ? ` <button class="btn sec" data-act="logout">Çıkış yap</button>` : ""}
+      ${thumbs(mine())}</div>`;
     scrollTo(0, 0);
   }
   badge();
 }
 const card = p => `<article class="post" id="p-${p.id}" data-id="${p.id}">
-  <div class="row top">${avatar("me")}<b class="grow">${esc(me.name)}</b><button class="mute" data-act="del">Sil</button></div>
-  <div class="media" data-act="media">${mediaTag(p, "loop")}${p.kind === "video" ? `<button class="snd" data-act="sound">${muted ? "Sesi aç" : "Sesi kapat"}</button>` : ""}</div>
+  <div class="row top">${p.who ? `<button class="row grow" data-act="bot" data-name="${esc(p.who)}">${avatar(p.who)}<b>${esc(nameOf(p.who))}</b></button>` : `${avatar("me")}<b class="grow">${esc(me.name)}</b><button class="mute" data-act="del">Sil</button>`}</div>
+  <div class="media" data-act="media">${mediaTag(p, 'loop preload="metadata"')}${p.kind === "video" ? `<button class="snd" data-act="sound">${muted ? "Sesi aç" : "Sesi kapat"}</button>` : ""}</div>
   <div class="body"><div class="row acts"><button data-act="like" aria-label="Beğen">${heart}</button><button data-act="focus" aria-label="Yorum yap">${bubble}</button></div>
-  <div class="likes"></div>${p.caption ? `<div class="cap"><b>${esc(me.name)}</b> ${esc(p.caption)}</div>` : ""}
+  <div class="likes"></div>${p.caption ? `<div class="cap"><b>${esc(nameOf(ownerOf(p)))}</b> ${esc(p.caption)}</div>` : ""}
   <div class="mute when"></div><div class="cs"></div>
   <form class="add"><input type="text" maxlength="500" placeholder="Yorum yaz…" aria-label="Yorum yaz"><button class="link">Gönder</button></form></div></article>`;
 
@@ -305,7 +370,7 @@ function refresh(p) {
   const el = document.getElementById("p-" + p.id); if (!el) return;
   const likes = live(p, "like"), n = likes.length + (p.liked ? 1 : 0), last = likes.at(-1);
   const lb = el.querySelector("[data-act=like]"); lb.classList.toggle("liked", !!p.liked); lb.setAttribute("aria-pressed", !!p.liked);
-  el.querySelector(".likes").innerHTML = !n ? "İlk beğenen sen ol" : !last ? "<b>Sen</b> beğendin" : n === 1 ? `<b>${esc(last.who)}</b> beğendi` : `<b>${esc(last.who)}</b> ve <b>${n - 1} kişi</b> daha beğendi`;
+  el.querySelector(".likes").innerHTML = !n ? "İlk beğenen sen ol" : !last ? "<b>Sen</b> beğendin" : n === 1 ? `<b>${esc(nameOf(last.who))}</b> beğendi` : `<b>${esc(nameOf(last.who))}</b> ve <b>${n - 1} kişi</b> daha beğendi`;
   el.querySelector(".when").textContent = ago(p.ts);
   const cs = live(p, "comment"), cl = live(p, "clike");
   const line = c => {
@@ -317,12 +382,14 @@ function refresh(p) {
   if (box._h !== html) { box._h = html; box.innerHTML = html; }
 }
 function notifs() {
-  return posts.flatMap(p => p.events.filter(e => e.who !== "me" && e.at <= Date.now()).map(e => ({ ...e, pid: p.id }))).sort((a, b) => b.at - a.at);
+  return posts.flatMap(p => [
+    ...(p.who && !p.quiet && p.ts <= Date.now() ? [{ type: "post", who: p.who, at: p.ts, pid: p.id }] : []),
+    ...p.events.filter(e => e.who !== "me" && (e.tome || !p.who && (e.type !== "clike" || !cloud)) && e.at <= Date.now()).map(e => ({ ...e, pid: p.id }))]).sort((a, b) => b.at - a.at);
 }
-const say = e => e.type === "like" ? "gönderini beğendi" : e.type === "clike" ? "yorumunu beğendi" : (e.parent ? "yanıt verdi: " : "yorum yaptı: ") + e.text;
+const say = e => e.type === "post" ? "yeni bir gönderi paylaştı" : e.type === "like" ? "gönderini beğendi" : e.type === "clike" ? "yorumunu beğendi" : (e.parent ? "yanıt verdi: " : "yorum yaptı: ") + e.text;
 function drawNotifs() {
   const l = notifs().slice(0, 100);
-  $("#main").innerHTML = `<div class="pad"><h2>Bildirimler</h2>${l.length ? l.map(e => `<button class="row n" data-act="open" data-id="${e.pid}">${avatar(e.who)}<span class="grow"><b>${esc(e.who)}</b> ${esc(say(e))} <span class="mute">${ago(e.at)}</span></span></button>`).join("") : `<p class="mute">Bir şey paylaşınca beğeniler ve yorumlar burada görünür.</p>`}</div>`;
+  $("#main").innerHTML = `<div class="pad"><h2>Bildirimler</h2>${l.length ? l.map(e => `<button class="row n" data-act="open" data-id="${e.pid}">${avatar(e.who)}<span class="grow"><b>${esc(nameOf(e.who))}</b> ${esc(say(e))} <span class="mute">${ago(e.at)}</span></span></button>`).join("") : `<p class="mute">Bir şey paylaşınca beğeniler ve yorumlar burada görünür.</p>`}</div>`;
 }
 function badge() {
   const n = notifs().filter(e => e.at > me.seen).length, b = $("#badge");
@@ -332,10 +399,19 @@ let lastTick = Date.now();
 function tick() {
   const now = Date.now(), fresh = notifs().filter(e => e.at > lastTick);
   lastTick = now;
-  if (view === "feed") posts.forEach(refresh);
+  if (view === "feed") {
+    // yeni gönderi: akışı bozmadan en üste ekle, silineni kaldır
+    document.querySelectorAll(".post").forEach(el => { if (!posts.some(p => p.id === el.dataset.id)) el.remove(); });
+    shown().filter(p => !document.getElementById("p-" + p.id)).reverse().forEach(p => {
+      const bots = $(".bots"); if (!bots) return;
+      $("#main .empty")?.remove();
+      bots.insertAdjacentHTML("afterend", card(p)); wire(document.getElementById("p-" + p.id));
+    });
+    shown().forEach(refresh);
+  }
   if (fresh.length) {
     if (view === "notifs") { me.seen = now; saveMe(); drawNotifs(); }
-    const c = fresh.find(e => e.type === "comment"); if (c) toast(`${c.who} ${say(c)}`);
+    const c = fresh.find(e => e.type === "post") || fresh.find(e => e.type === "comment"); if (c) toast(`${nameOf(c.who)} ${say(c)}`);
   }
   badge();
 }
@@ -346,17 +422,23 @@ let clickTimer, chosen = null, prevUrl;
 const pauseAll = () => document.querySelectorAll(".media video").forEach(v => v.pause());
 const ACT = {
   go(b) { view = b.dataset.v; render(); },
-  open(b) { view = "feed"; render(b.dataset.id); },
+  open(b) { b.closest("dialog")?.close(); view = "feed"; render(b.dataset.id); },
   close(b) { b.closest("dialog").close(); },
   upload() { setFile(null); $("#cap").value = ""; pauseAll(); $("#upDlg").showModal(); },
   edit() { $("#edName").value = me.name; $("#edBio").value = me.bio; $("#edPic").value = ""; $("#edDlg").showModal(); },
   bot(b) {
-    const bot = BOTS.find(x => x.name === b.dataset.name), n = posts.flatMap(p => live(p, "comment")).filter(c => c.who === bot.name).length;
-    $("#botBody").innerHTML = `<div class="prof"><div class="row" style="justify-content:flex-start">${avatar(bot.name)}<div><h2 style="margin:0">${esc(bot.name)}</h2><span class="mute">Bot · sana ${n} yorum yaptı</span></div></div><p>${BIO[bot.type]}</p></div>`;
+    const w = b.dataset.name;
+    if (w.startsWith("u:")) {
+      const list = posts.filter(p => p.who === w);
+      $("#botBody").innerHTML = `<div class="prof"><div class="row" style="justify-content:flex-start">${avatar(w)}<div><h2 style="margin:0">${esc(nameOf(w))}</h2><span class="mute">${list.length} gönderi</span></div></div><p>${esc(cloud.users.get(w.slice(2))?.bio || "")}</p></div>${thumbs(list)}`;
+      return $("#botDlg").showModal();
+    }
+    const bot = BOTS.find(x => x.name === b.dataset.name), vids = shown().filter(p => p.who === bot.name), n = mine().flatMap(p => live(p, "comment")).filter(c => c.who === bot.name).length;
+    $("#botBody").innerHTML = `<div class="prof"><div class="row" style="justify-content:flex-start">${avatar(bot.name)}<div><h2 style="margin:0">${esc(bot.name)}</h2><span class="mute">Bot · sana ${n} yorum yaptı</span></div></div><p>${BIO[bot.type]}</p></div>${vids.length ? thumbs(vids) : ""}`;
     $("#botDlg").showModal();
   },
-  like(b) { const p = postOf(b); p.liked = !p.liked; savePost(p); refresh(p); },
-  clike(b) { const p = postOf(b), c = p.events.find(e => e.id === b.dataset.c); c.liked = !c.liked; savePost(p); refresh(p); },
+  like(b) { const p = postOf(b); p.liked = !p.liked; saveLike(p, "post", p.liked); refresh(p); },
+  clike(b) { const p = postOf(b), c = p.events.find(e => e.id === b.dataset.c); c.liked = !c.liked; saveLike(p, c.id, c.liked); refresh(p); },
   focus(b) { b.closest(".post").querySelector("form input").focus(); },
   reply(b) {
     const p = postOf(b), c = p.events.find(e => e.id === b.dataset.c), i = b.closest(".post").querySelector("form input");
@@ -371,14 +453,14 @@ const ACT = {
     const v = b.querySelector("video");
     if (clickTimer) {
       clearTimeout(clickTimer); clickTimer = null;
-      const p = postOf(b); if (!p.liked) { p.liked = true; savePost(p); refresh(p); }
+      const p = postOf(b); if (!p.liked) { p.liked = true; saveLike(p, "post", true); refresh(p); }
       const h = document.createElement("div"); h.className = "pop"; h.innerHTML = heart; b.append(h); setTimeout(() => h.remove(), 800);
     } else clickTimer = setTimeout(() => { clickTimer = null; if (v) v.paused ? v.play().catch(() => {}) : v.pause(); }, 260);
   },
   async del(b) {
     const p = postOf(b);
     if (!confirm("Bu gönderi kalıcı olarak silinsin mi?")) return;
-    try { await write(["posts", "media"], t => { t.objectStore("posts").delete(p.id); t.objectStore("media").delete(p.id); }); }
+    try { if (cloud) await cloud.del(p); else await write(["posts", "media"], t => { t.objectStore("posts").delete(p.id); t.objectStore("media").delete(p.id); }); }
     catch (e) { console.error(e); return toast("Gönderi silinemedi"); }
     posts = posts.filter(x => x !== p); URL.revokeObjectURL(urls.get(p.id)); urls.delete(p.id); render();
   }
@@ -393,7 +475,9 @@ document.addEventListener("submit", e => {
   if (target && !text.startsWith("@" + nameOf(target.who))) target = null;
   const c = { id: uid(), type: "comment", who: "me", at: Date.now(), text };
   if (target) c.parent = target.parent || target.id;
-  p.events.push(c); planReply(p, c, target); i.value = ""; savePost(p); refresh(p);
+  i.value = "";
+  if (cloud) cloud.comment(p, c, target); else { p.events.push(c); planReply(p, c, target); savePost(p); }
+  refresh(p);
   if (!c.parent) { const box = e.target.parentElement.querySelector(".cs"); box.scrollTop = box.scrollHeight; }
 });
 
@@ -414,14 +498,17 @@ $("#upDlg").addEventListener("close", () => setFile(null));
 $("#upForm").onsubmit = async () => {
   if (!chosen) return;
   const f = chosen, p = { id: uid(), kind: f.type.startsWith("video") ? "video" : "image", caption: $("#cap").value.trim(), ts: Date.now(), events: [], liked: false };
-  planBots(p);
+  if (!cloud) planBots(p);
   $("#share").disabled = true; $("#share").textContent = "Yükleniyor…";
   try {
-    await write(["posts", "media"], t => { t.objectStore("posts").put(p); t.objectStore("media").put(f, p.id); });
-    posts.unshift(p); urls.set(p.id, URL.createObjectURL(f));
+    if (cloud) p.id = await cloud.upload(p, f, n => $("#share").textContent = `Yükleniyor… %${n}`);
+    else {
+      await write(["posts", "media"], t => { t.objectStore("posts").put(p); t.objectStore("media").put(f, p.id); });
+      posts.push(p); sortPosts(); urls.set(p.id, URL.createObjectURL(f));
+    }
     $("#upDlg").close(); view = "feed"; render(p.id); toast("Paylaşıldı, botlar yolda");
     navigator.storage?.persist?.();
-  } catch (e) { fail(e); $("#share").disabled = false; }
+  } catch (e) { e.user ? toast(e.message) : cloud ? (console.error(e), toast("Yüklenemedi, internetini kontrol edip tekrar dene")) : fail(e); $("#share").disabled = false; }
   $("#share").textContent = "Paylaş";
 };
 $("#edForm").onsubmit = async () => {
@@ -438,13 +525,17 @@ $("#edForm").onsubmit = async () => {
 (async () => {
   try {
     db = await openDb();
+    // Firebase Hosting'de bu adres proje ayarlarını verir; dosyaya çift tıklayınca yoktur ve uygulama eskisi gibi yerel çalışır
+    const cfg = location.protocol.startsWith("http") && await fetch("/__/firebase/init.json").then(r => r.ok ? r.json() : null).catch(() => null);
+    if (cfg) { const { start } = await import("./online.js"); return await start(cfg); }
     me = { ...me, ...(await read("kv", "get", "me") || {}) };
-    posts = (await read("posts", "getAll")).sort((a, b) => b.ts - a.ts);
-    for (const p of posts) urls.set(p.id, URL.createObjectURL(await read("media", "get", p.id)));
+    posts = await read("posts", "getAll"); sortPosts();
+    await seedBotVideos();
+    for (const p of posts) urls.set(p.id, p.who ? `videolar/${p.file}.mp4` : URL.createObjectURL(await read("media", "get", p.id)));
     render(); setInterval(tick, 1000);
   } catch (e) {
     console.error(e);
-    $("#main").innerHTML = `<div class="empty"><h2>Kayıtlar açılamadı</h2><p>Gizli pencere kullanıyorsan normal pencerede açmayı dene.</p></div>`;
+    $("#main").innerHTML = `<div class="empty"><h2>Uygulama açılamadı</h2><p>İnternetini kontrol et. Gizli pencere kullanıyorsan normal pencerede açmayı dene.</p></div>`;
   }
 })();
 </script>
