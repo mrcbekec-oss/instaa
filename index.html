@@ -25,7 +25,7 @@ nav svg{margin:0 auto 2px}
 .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--accent);color:#fff;border-radius:9px;font-size:11px;font-weight:600;min-width:18px;padding:0 5px}
 .av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:15px;background-size:cover;background-position:center}
 .bots{display:flex;gap:14px;overflow-x:auto;padding:14px 16px;border-bottom:1px solid var(--line);scrollbar-width:none}
-.bots button{flex:none;font-size:12px;width:62px;text-align:center}
+.bots button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;font-size:12px;width:72px;text-align:center}
 .bots .av{width:56px;height:56px;font-size:22px;margin:0 auto 4px}
 .post{scroll-margin-top:66px;background:var(--card);border:1px solid var(--line);margin:14px 0;border-radius:10px;overflow:hidden}
 .row{display:flex;align-items:center;gap:10px}
@@ -108,9 +108,9 @@ label.f{display:block;margin-bottom:12px}
 "use strict";
 /* ---------- BOTLAR: isimleri ve yorumları buradan değiştirebilirsin ---------- */
 const BOT_GROUPS = {
-  teyze: ["Fatma","Hatice","Emine","Hacer","Şerife","Nurten","Sevim","Gülsüm","Mehmet","Hüseyin"],
-  genc: ["Zeynep","Elif","Ecrin","Defne","Berkay","Emre","Kaan","İrem","Yusuf","Melis","Arda","Buse"],
-  normal: ["Ayşe","Merve","Büşra","Esra","Kübra","Selin","Derya","Özlem","Gamze","Tuğba","Mustafa","Ahmet","Ali","Burak","Murat","Seda","Pınar","Hakan"]
+  teyze: ["Fatma","Hatice","Emine","Hacer","Şerife","Nurten","Sevim","Gülsüm","Mehmet","Hüseyin","fatma1965","emine_58","hatice1971","nurten62","huseyin1960"],
+  genc: ["Zeynep","Elif","Ecrin","Defne","Berkay","Emre","Kaan","İrem","Yusuf","Melis","Arda","Buse","zeynep07","berkay_61","elif2008","emre1905","kaan34","melis.35","arda1907"],
+  normal: ["Ayşe","Merve","Büşra","Esra","Kübra","Selin","Derya","Özlem","Gamze","Tuğba","Mustafa","Ahmet","Ali","Burak","Murat","Seda","Pınar","Hakan","ayse34","ayse_1992","merve06","mustafa42","selin.16","burak1903","esra55","ali_27"]
 };
 const BIO = { teyze:"Çayı demledim, videolara bakıyorum.", genc:"Bütün gün kaydırıyorum.", normal:"Beğenmeden geçmem." };
 const TALK = {
@@ -240,7 +240,7 @@ function render(focusId) {
   else {
     const likes = posts.reduce((s, p) => s + live(p, "like").length + (p.liked ? 1 : 0), 0);
     m.innerHTML = `<div class="pad prof"><div class="row">${avatar("me")}<div class="grow"><b style="font-size:19px">${esc(me.name)}</b>
-      <div class="stats"><span><b>${posts.length}</b> gönderi</span><span><b>${likes}</b> beğeni</span><span><b>${BOTS.length}</b> bot</span></div></div></div>
+      <div class="stats"><span><b>${posts.length}</b> gönderi</span><span><b>${likes}</b> beğeni</span></div></div></div>
       <p>${esc(me.bio)}</p><button class="btn sec" data-act="edit">Profili düzenle</button>
       <div class="grid">${posts.map(p => `<button data-act="open" data-id="${p.id}" aria-label="${esc(p.caption || "Gönderi")}">${mediaTag(p, 'preload="metadata"')}</button>`).join("")}</div></div>`;
     scrollTo(0, 0);
