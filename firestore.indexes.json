@@ -1,0 +1,8 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "chunks", "fieldPath": "data", "indexes": [] },
+    { "collectionGroup": "posts", "fieldPath": "thumb", "indexes": [] },
+    { "collectionGroup": "users", "fieldPath": "pic", "indexes": [] }
+  ]
+}

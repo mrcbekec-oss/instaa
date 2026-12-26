@@ -92,7 +92,7 @@ label.f{display:block;margin-bottom:12px}
   <h2>Yeni gönderi</h2>
   <label class="drop" id="drop"><span id="prev"></span><span id="dropTxt">Video veya fotoğraf seç ya da buraya sürükle</span>
     <input type="file" id="file" accept="video/*,image/*" hidden></label>
-  <textarea id="cap" rows="3" maxlength="1000" aria-label="Açıklama" placeholder="Açıklama yaz… (yemek, kedi, tatil gibi konulara botlar ona göre yorum yapar)"></textarea>
+  <textarea id="cap" rows="3" maxlength="1000" aria-label="Açıklama" placeholder="Açıklama yaz… (nerede çektin, neler oldu?)"></textarea>
   <div class="row"><button type="button" class="btn sec" data-act="close">Vazgeç</button><button class="btn" id="share" disabled>Paylaş</button></div>
 </form></dialog>
 <dialog id="edDlg"><form id="edForm">
@@ -104,6 +104,7 @@ label.f{display:block;margin-bottom:12px}
 </form></dialog>
 <dialog id="botDlg"><div id="botBody"></div><div class="row"><button class="btn sec" data-act="close">Kapat</button></div></dialog>
 
+<script src="firebase-config.js"></script>
 <script>
 "use strict";
 /* ---------- BOTLAR: isimleri ve yorumları buradan değiştirebilirsin ---------- */
@@ -114,29 +115,154 @@ const BOT_GROUPS = {
 };
 // Profil resimleri: "resimler" klasöründeki dosya adları (.jpg)
 const PHOTOS = {"Fatma":"foto-82", "Hatice":"foto-106", "Emine":"foto-75", "Hacer":"foto-30", "Şerife":"foto-102", "Nurten":"foto-24", "Sevim":"foto-63", "Gülsüm":"foto-90", "Mehmet":"harita", "Hüseyin":"foto-85", "fatma1965":"foto-40", "emine_58":"foto-104", "hatice1971":"foto-107", "nurten62":"foto-78", "huseyin1960":"foto-54", "Zeynep":"foto-237", "Elif":"foto-1025", "Ecrin":"foto-56", "Defne":"foto-108", "Berkay":"foto-96", "Emre":"foto-111", "Kaan":"foto-582", "İrem":"foto-39", "Yusuf":"foto-433", "Melis":"foto-219", "Arda":"foto-57", "Buse":"foto-21", "zeynep07":"baykus", "berkay_61":"bocek", "elif2008":"foto-103", "emre1905":"foto-43", "kaan34":"foto-84", "melis.35":"foto-1074", "arda1907":"foto-73", "Ayşe":"foto-169", "Merve":"foto-10", "Büşra":"foto-12", "Esra":"foto-1003", "Kübra":"foto-15", "Selin":"foto-17", "Derya":"foto-28", "Özlem":"foto-29", "Gamze":"foto-35", "Tuğba":"foto-200", "Mustafa":"foto-41", "Ahmet":"foto-42", "Ali":"foto-45", "Burak":"foto-49", "Murat":"foto-55", "Seda":"foto-58", "Pınar":"foto-61", "Hakan":"foto-69", "ayse34":"foto-1084", "ayse_1992":"foto-76", "merve06":"foto-77", "mustafa42":"foto-83", "selin.16":"foto-95", "burak1903":"foto-99", "esra55":"foto-101", "ali_27":"foto-110"};
-const BIO = { teyze:"Çayı demledim, videolara bakıyorum.", genc:"Bütün gün kaydırıyorum.", normal:"Akışta geziniyorum." };
-const TALK = {
-  teyze: ["Maşallah kuzum 🧿","Allah nazardan saklasın","Aferin evladım, çok güzel olmuş","Annene selam söyle","Ellerine sağlık yavrum 🌹","Bunu gelinime de gösterdim, bayıldı","Gözlüğümü taktım öyle izledim, çok güzel","Kendine dikkat et kuzum","🌹🌹🌹","Hayırlı günler, çok beğendim"],
-  genc: ["efsane olmuş kanka 🔥","abi bu ne ya 😂😂","3. kez izliyorum yardım edin","bunu keşfete düşürün","çok iyiii","yaa bayıldım 😍","part 2 gelsin","hikayeme attım bile","kalite akıyor","🔥🔥🔥"],
-  normal: ["Çok güzel olmuş 👏","Harika bir paylaşım!","Buna bayıldım 😍","Devamını bekliyoruz","Ellerine sağlık","Günümü güzelleştirdin","Nerede çektin bunu?","Emeğine sağlık, süper","Hangi telefonla çektin?","Bunu arkadaşıma da gönderdim"]
+/* Her botun memleketi / oturduğu şehir. Sabittir: Sakaryalı olan hep Sakaryalı kalır, kendisiyle çelişmez. */
+const HOMES = {"Fatma":"Sakarya/İstanbul","Hatice":"Kastamonu/Karabük","Emine":"Kayseri/Ankara","Hacer":"Yozgat/Kırşehir","Şerife":"Afyon/Uşak","Nurten":"Giresun/Ordu","Sevim":"Çorum/Amasya","Gülsüm":"Erzurum/Bayburt","Mehmet":"Rize/İstanbul","Hüseyin":"Malatya/Adıyaman","fatma1965":"Tokat/Yalova","emine_58":"Sivas/Sivas","hatice1971":"Kırıkkale/Çankırı","nurten62":"Bolu/Düzce","huseyin1960":"Kars/Iğdır",
+"Zeynep":"Eskişehir/Bilecik","Elif":"Muğla/Muğla","Ecrin":"Kocaeli/Sakarya","Defne":"Hatay/Osmaniye","Berkay":"Sakarya/Sakarya","Emre":"Elazığ/Bingöl","Kaan":"Tekirdağ/Kırklareli","İrem":"Çanakkale/Balıkesir","Yusuf":"Urfa/Urfa","Melis":"Aydın/Denizli","Arda":"Zonguldak/Bartın","Buse":"Manisa/İzmir","zeynep07":"Antalya/Antalya","berkay_61":"Trabzon/Trabzon","elif2008":"Edirne/Edirne","emre1905":"Erzincan/Tunceli","kaan34":"İstanbul/İstanbul","melis.35":"İzmir/İzmir","arda1907":"Kütahya/Bursa",
+"Ayşe":"Balıkesir/Ankara","Merve":"Sakarya/Kocaeli","Büşra":"Konya/Karaman","Esra":"Van/Hakkari","Kübra":"Maraş/Antep","Selin":"Mersin/Adana","Derya":"Sinop/Samsun","Özlem":"Nevşehir/Aksaray","Gamze":"Artvin/Ardahan","Tuğba":"Gümüşhane/Trabzon","Mustafa":"Adana/Niğde","Ahmet":"Diyarbakır/Batman","Ali":"Mardin/Şırnak","Burak":"Denizli/Burdur","Murat":"Bitlis/Muş","Seda":"Ankara/Ankara","Pınar":"Isparta/Antalya","Hakan":"Ağrı/Kars","ayse34":"İstanbul/İstanbul","ayse_1992":"Siirt/İstanbul","merve06":"Ankara/Ankara","mustafa42":"Konya/Konya","selin.16":"Bursa/Bursa","burak1903":"Karabük/İstanbul","esra55":"Samsun/Samsun","ali_27":"Antep/Kilis"};
+/* "Şehir|diğer adları|meşhur yemeği|gezilecek yeri". Başında ! olanlar başka anlama da gelir (ordu, van…), yalnız büyük harfle yazılınca şehir sayılır */
+const CITIES = `Adana||kebap|Taşköprü
+Adıyaman||çiğ köfte|Nemrut
+Afyon|afyonkarahisar|sucuk|Frig Vadisi
+!Ağrı|||İshak Paşa Sarayı
+Aksaray|||Ihlara Vadisi
+Amasya||elma|Yalıboyu
+Ankara|kızılay,çankaya||Ankara Kalesi
+Antalya|alanya,kemer,manavgat|piyaz|Kaleiçi
+Ardahan||kaşar|Çıldır Gölü
+Artvin|||Karagöl
+!Aydın|kuşadası,didim|çöp şiş|Kuşadası
+Balıkesir|ayvalık,edremit|höşmerim|Ayvalık
+Bartın|amasra||Amasra
+!Batman|hasankeyf||Hasankeyf
+Bayburt|||Baksı Müzesi
+Bilecik|||Söğüt
+Bingöl||bal|Yüzen Adalar
+Bitlis|ahlat|büryan|Ahlat
+Bolu|abant||Abant
+Burdur||şiş|Salda Gölü
+Bursa|uludağ,inegöl|iskender|Uludağ
+Çanakkale|assos,bozcaada|peynir helvası|Assos
+Çankırı|||Tuz Mağarası
+Çorum||leblebi|Hattuşa
+Denizli|pamukkale||Pamukkale
+Diyarbakır||ciğer|Sur
+Düzce|akçakoca||Akçakoca
+Edirne||tava ciğer|Selimiye
+Elazığ|harput||Harput
+Erzincan||tulum peyniri|Kemaliye
+Erzurum|palandöken|cağ kebabı|Palandöken
+Eskişehir||çibörek|Odunpazarı
+Antep|gaziantep|baklava|Zeugma
+Giresun||fındık|Kümbet Yaylası
+Gümüşhane||pestil|Karaca Mağarası
+Hakkari|||Cilo
+Hatay|antakya,iskenderun|künefe|Harbiye
+Iğdır||kayısı|Tuzluca
+Isparta|eğirdir||Eğirdir
+İstanbul|galata,kadıköy,üsküdar,taksim|balık ekmek|Kadıköy
+İzmir|karşıyaka,alaçatı,bornova|boyoz|Kordon
+Maraş|kahramanmaraş|dondurma|
+Karabük|safranbolu|lokum|Safranbolu
+Karaman|||
+!Kars||gravyer|Ani
+Kastamonu|||Ilgaz
+Kayseri|erciyes|mantı|Erciyes
+Kırıkkale|||
+Kırklareli|iğneada||İğneada
+Kırşehir|||
+!Kilis||tava|
+Kocaeli|izmit,gebze,kartepe|pişmaniye|Kartepe
+Konya||etli ekmek|Mevlana
+Kütahya|||
+Malatya||kayısı|Levent Vadisi
+Manisa|||Spil Dağı
+Mardin|midyat||Midyat
+Mersin|tarsus|tantuni|Kızkalesi
+Muğla|bodrum,fethiye,marmaris,datça||Akyaka
+!Muş|||
+Nevşehir|kapadokya,ürgüp,göreme|testi kebabı|Göreme
+Niğde||gazoz|Aladağlar
+!Ordu||fındık|Boztepe
+Osmaniye||yer fıstığı|Karatepe
+Rize|ayder,çamlıhemşin|muhlama|Ayder
+Sakarya|adapazarı,sapanca,serdivan,karasu|ıslama köfte|Sapanca
+Samsun|bafra|pide|
+Siirt||büryan|Tillo
+Sinop||mantı|Hamsilos
+Sivas|divriği|köfte|Divriği
+Urfa|şanlıurfa,göbeklitepe|çiğ köfte|Balıklıgöl
+Şırnak|||Cudi
+Tekirdağ|çorlu,şarköy|köfte|Şarköy
+!Tokat||kebap|Ballıca Mağarası
+Trabzon|uzungöl,akçaabat|köfte|Uzungöl
+Tunceli|dersim,munzur||Munzur
+!Uşak||tarhana|Ulubey Kanyonu
+!Van|akdamar|kahvaltı|Akdamar
+Yalova|||Termal
+Yozgat|||Çamlık
+Zonguldak|||Filyos`.split("\n").map(l => { const [n, a, food, place] = l.split("|"), name = n.replace("!", ""); return { name, strict: n[0] === "!", keys: [name, ...a.split(",").filter(Boolean)], food, place }; });
+/* Şehir geçince yazılanlar. {li}=Sakaryalı {liyim}=Sakaryalıyım {de}=Sakaryada {e}=Sakaryaya {den}=Sakaryadan {food} {place} */
+const CITY_TALK = {
+  home: {
+    teyze: ["Biz de {liyiz} kuzum, neresindensiniz","Memleketim benim, içim gitti görünce ❤️","Ah {city}, burnumda tütüyor","Ben de {liyim} evladım, kimlerdensin sen","Bizim oralar, maşallah ne güzel çıkmış"],
+    genc: ["aa ben de {liyim} neresi burası","{city} mı 😳 hemşerim çıktın","memleket be ❤️","ben de {liyim} yazın ordaydım hep","{li} biri görünce mutlu oluyorum ya"],
+    normal: ["Ben de {liyim}, neresinde çektin?","Memleketim ya, özledim","Aaa hemşerim 😊 ben de {liyim}","Bizim oraları görmek iyi geldi","Doğma büyüme {liyim}, insan özlüyor"]
+  },
+  lives: {
+    teyze: ["Biz de {de} oturuyoruz, bir çaya bekleriz","Ben {de} yaşıyorum yavrum, haberim olsaydı"],
+    genc: ["ben de {de}yim şu an hahah","{de} oturuyorum haber verseydin ya"],
+    normal: ["Ben de {de} yaşıyorum, belki denk gelmişizdir 😄","{de} oturuyorum, burayı biliyorum sanki"]
+  },
+  visit: {
+    teyze: ["Bizim komşu da {li}, çok iyi insanlardır","Görümcem {de} oturuyor, bir türlü gidemedik","{e} gitmeyeli yıllar oldu"],
+    genc: ["{e} hiç gitmedim ya","kuzenim {de} okuyor hep çağırıyor","{city} listede bekliyor hala"],
+    normal: ["{e} geçen sene gitmiştik, güzeldi","Eniştem {li}, anlata anlata bitiremiyor","{city} hep aklımda ama bir türlü fırsat olmadı"]
+  },
+  food: ["{food} yemeden dönme","{food} yedin mi bari","orda bi {food} yemiştim hala aklımda"],
+  place: ["{place} tarafına da uğradın mı","{place} ayrı güzeldir"],
+  reply: {
+    home: ["ne güzel, hemşeriyiz desene 😄","bizim oralar işte ❤️","ben de oralıyım, dünya küçük"],
+    away: ["{city} güzeldir ya","ne güzel, ben hep merak ediyorum oraları","oralara bir gün yolum düşer inşallah"]
+  }
 };
+const BIO = { teyze:["Çayı demledim, videolara bakıyorum","Torunlarım her şeyim","Örgü, çiçek, bir de telefon"], genc:["bütün gün kaydırıyorum","uykusuzum","sınav haftası bitse de rahatlasak"], normal:["Kahve olmadan güne başlayamam","Arada bir bakıp çıkıyorum","Hafta sonu insanı"] };
+const TALK = {
+  teyze: ["Maşallah kuzum 🧿","Allah nazardan saklasın","Aferin evladım","Annene selam söyle","Ellerine sağlık yavrum 🌹","Geline de gösterdim çok beğendi","Gözlüğümü yeni taktım, ne güzelmiş","Kendine dikkat et kuzum","🌹🌹🌹","Hayırlı günler, pek güzel","Oy maşallah maşallah","Torun gösterdi, ben de yazayım dedim","Rabbim hep güldürsün","Ne güzel paylaşmışsın, sağ olasın"],
+  genc: ["efsane olmuş 🔥","abi bu ne 😂😂","çok iyi yaa","yaa bayıldım 😍","niye bu kadar iyi","kalite","🔥🔥","of çok iyi","gece gece karşıma çıkan şeye bak","bunu grup sohbetine attım","asdfghj çok iyi","ciddi misin yaa","helal"],
+  normal: ["Çok güzel olmuş 👏","Bayıldım buna","Ellerine sağlık","Günümü güzelleştirdin valla","Hangi telefonla çektin?","Arkadaşa da gönderdim","Ne güzel ya","Tam bugün buna ihtiyacım vardı","Çok iyi yakalamışsın","İçim açıldı","Molada karşıma çıktı, iyi geldi","👏👏"]
+};
+// Yalnız videoya / yalnız fotoğrafa uyan yorumlar
+const MEDIA_TALK = { video: { teyze:["İki kere izledim yavrum","Sesini açamadım ama çok güzel"], genc:["3. kez izliyorum yardım edin","part 2 gelsin"], normal:["Sonuna kadar izledim","Devamı var mı?"] },
+  image: { teyze:["Ne güzel çıkmış, çerçevelet bunu"], genc:["duvar kağıdı yaptım bile"], normal:["Işık çok güzel gelmiş","Çok güzel kare"] } };
 // Gönderiyi beğenmeyen botların yazdıkları
-const MEH = ["Bence olmamış","Bana göre değil","Daha iyisini yaparsın","Eh işte 😐","Pek sarmadı","Öncekiler daha iyiydi sanki","Çok bir şey anlamadım","Ortalama olmuş","Beklentim yüksekti 😕","Ben pas geçiyorum"];
+const MEH = ["bana göre değil ama emeğine sağlık","eh işte 😐","pek sarmadı beni","öncekiler daha iyiydi sanki","ben mi anlamadım","fena değil"];
+// Üzücü gönderilerde herkes yalnız bunlardan yazar, kimse şaka yapmaz ya da beğenmedim demez
+const SAD = [["vefat","kaybettik","cenaze","başımız sağ","rahmet"],["Başınız sağ olsun","Allah rahmet eylesin","Çok üzüldüm, sabırlar dilerim","Mekanı cennet olsun","Allah sabır versin"]];
+const SICK = [["hastane","ameliyat","hastayım","kaza geçir"],["Geçmiş olsun","Çok geçmiş olsun, acil şifalar","Allah şifa versin","Umarım daha iyisindir, geçmiş olsun","Bir şeye ihtiyacın olursa yaz"]];
+/* Konular: [anahtar kelimeler, herkes, yalnız teyzeler, yalnız gençler] */
 const TOPICS = [
-  [["yemek","tarif","kahvaltı","pasta","kek","çay","kahve","mutfak","tatlı"],["Tarifini alabilir miyiz? 😋","Canım çekti şimdi","Afiyet olsun!","Bir tabak da bize ayır","Akşama bunu yapıyorum"]],
-  [["kedi","köpek","pati","yavru","hayvan"],["Ay çok tatlı 😻","Adı ne bunun?","Patilerini yerim","Benimki de aynısını yapıyor 😂","Ona bir ödül maması borcun var"]],
-  [["tatil","deniz","plaj","gezi","manzara","kamp","yolculuk"],["Manzaraya bak ya 😍","Beni de götür","İyi tatiller!","Burası neresi?","Tatil planım belli oldu"]],
-  [["spor","maç","gol","futbol","antrenman","koşu"],["Formdasın 💪","Helal olsun","Ben izlerken yoruldum 😅","Kondisyon on numara"]],
-  [["müzik","şarkı","gitar","dans","konser"],["Ritim süper 🎶","Bütün gün dilimde olacak","Sahneye çıkman lazım","Şarkının adı ne?"]],
-  [["doğum günü","iyi ki doğdun","yaşıma"],["İyi ki doğdun! 🎂","Nice mutlu yıllara 🎉","Doğum günün kutlu olsun"]],
-  [["oyun","minecraft","roblox","valorant","pubg"],["Bu el nasıl kazanıldı 😳","Beni de ekle oynayalım","Bu hareketi bana da öğret","Pro oyuncu gelmiş"]]
+  [["yemek","yemeğ","tarif","kahvaltı","pasta","kek","kurabiye","mutfak","tatlı","köfte"],["tarifi var mı bunun?","canım çekti şimdi","afiyet olsun","bir tabak da bize ayır","akşama ne yapsam diyordum, tamam"],["Ben buna bir kaşık da tereyağı koyarım","Ellerine sağlık, kokusu buraya geldi"],["açken karşıma çıkması şaka mı","adres at geliyorum"]],
+  [["çay","kahve"],["yanında bir şey var mı 😄","ben de şimdi koydum","afiyet olsun"],["Çay demli olsun kuzum"],["kahvesiz yaşayamıyorum"]],
+  [["kedi","köpek","pati","hayvan"],["ay çok tatlı 😻","adı ne bunun?","yerim ben bunu","bizimki de aynısını yapıyor 😂","kaç yaşında?"],["Kıyamam, suyunu eksik etme"],["şunun tipine bak 😭"]],
+  [["tatil","deniz","plaj","gezi","manzara","kamp","yolculuk"],["manzaraya bak ya 😍","iyi tatiller","ne zamandır bir yere gitmedim","hava nasıl orda?"],["Üşütme kendini oralarda"],["beni niye götürmüyorsun","ben de evde oturuyorum süper"]],
+  [["spor","maç","gol","futbol","antrenman","koşu"],["ben izlerken yoruldum 😅","helal olsun","haftada kaç gün gidiyorsun?"],["Terli terli su içme evladım"],["formdasın 💪","halı sahaya adam lazım gel"]],
+  [["müzik","şarkı","gitar","dans","konser"],["şarkının adı ne?","dilime dolandı","kaç yıldır uğraşıyorsun?"],["Rahmetli babam da severdi böyle şeyleri"],["listeye ekledim"]],
+  [["doğum günü","doğum gün","iyi ki doğ","yaşıma"],["iyi ki doğdun 🎂","nice mutlu yıllara 🎉","doğum günün kutlu olsun","mutlu yıllar"],["Allah uzun ömür versin yavrum"],["pastadan bana da ayır"]],
+  [["oyun","minecraft","roblox","valorant","pubg"],["ben hiç beceremiyorum bunu"],["Gözlerin bozulacak evladım"],["bu el nasıl kazanıldı 😳","beni de ekle","rank kaç"]],
+  [["sınav","okul","ders","ödev","yks","lgs"],["başarılar","ben de o günleri özledim"],["Allah zihin açıklığı versin"],["ben daha başlamadım 💀","aynı durumdayız"]],
+  [["kar","yağmur","soğuk"],["burda da hava buz gibi","üstünü sıkı giy"],["Sobayı yaktık biz"],["okullar tatil olsa keşke"]]
 ];
+const OWNER_THANKS = ["Teşekkür ederim 🥰","sağ ol canım","çok teşekkürler","eyvallah","sağ olun ❤️"];
 const REPLY = {
-  thanks: ["Rica ederim 🥰","Ne demek, hak ettin","Her zaman 💛"],
-  hello: ["Selam! Nasılsın?","Merhaba 👋","Selam, hoş geldin!"],
-  question: ["Valla ben de merak ettim","Bence evet","Emin değilim ama olabilir 🤔","Güzel soru, bilen yazsın"],
-  laugh: ["😂😂😂","Ben de çok güldüm","Karnıma ağrı girdi 😂"],
-  any: ["Aynen katılıyorum","Çok doğru dedin 👏","Haklısın","Kesinlikle öyle","❤️❤️","Güzel söyledin"]
+  bot: ["evet botum 😄","botum evet, profilimde de yazıyor"],
+  thanks: ["ne demek","rica ederim 🥰","her zaman"],
+  how: ["iyiyim sen nasılsın","iyi valla koşturma işte, sen?","çok şükür iyiyim, sen nasılsın"],
+  from: ["{liyim} ben, sen nerelisin","{li}, sen?","aslen {liyim}"],
+  hello: ["selam 👋","merhaba, nasılsın","selaam"],
+  question: ["valla ben de merak ettim","emin değilim ya","bilmiyorum ki, bilen yazsın","olabilir aslında"],
+  laugh: ["😂😂","ben de çok güldüm","dimi yaa 😂"],
+  bad: ["olsun, zevk meselesi","aa niye öyle dedin","tamam ya kızma 😄"],
+  any: ["aynen","aynen öyle","haklısın valla","dimi","❤️","bence de","doğru diyorsun"]
 };
 
 /* Botların paylaştığı videolar: "videolar" klasöründeki .mp4 dosyaları (kaynak: mixkit.co).
@@ -258,32 +384,81 @@ const saveLike = (p, target, on) => cloud ? cloud.like(p, target, on) : savePost
 const savePost = p => write(["posts"], t => t.objectStore("posts").put(p)).catch(fail);
 const saveMe = () => cloud ? cloud.saveMe() : write(["kv"], t => t.objectStore("kv").put(me, "me")).catch(fail);
 
+/* ---------- bot dili ---------- */
+const fold = s => low(s).replace(/[çşğüöıâî]/g, c => ({ ç:"c", ş:"s", ğ:"g", ü:"u", ö:"o", ı:"i", â:"a", î:"i" })[c]);
+const wordsOf = s => s.match(/\p{L}+/gu) || [];
+// kelime başından arar: "maç" "maçtan"ı bulur, "amaç"ı bulmaz
+const mentions = (text, keys) => keys.some(k => new RegExp(`(^|[^\\p{L}])${k}${k.length < 4 ? "(?:[ıiuüaeyn]?|[ıiuü]m|[dt][ae]n?|l[ae]r\\p{L}*)(?!\\p{L})" : ""}`, "u").test(low(text)));
+const SUFFIX = /^(l[iu](y[iu][mz]|l[ae]r[a-z]*)?|[dt][ae](n|ki[a-z]*|y[iu][mz])?|y?[aeiu]|n?[iu]n|s[iu])?$/;
+function cityIn(text) {
+  for (const w of wordsOf(text)) for (const c of CITIES) for (const k of c.keys) {
+    const strict = c.strict && k === c.name, a = strict ? low(w) : fold(w), b = strict ? low(k) : fold(k);
+    if (a.startsWith(b) && SUFFIX.test(fold(a.slice(b.length))) && (!strict || w[0] !== low(w[0]))) return c;
+  }
+  return null;
+}
+const homeOf = b => HOMES[b.name].split("/")[0], livesOf = b => HOMES[b.name].split("/")[1];
+function fillCity(text, name) {
+  const c = CITIES.find(x => x.name === name), l = low(name), v = l.match(/[aeıioöuü]/g).at(-1), end = l.at(-1);
+  const i = { a:"ı", ı:"ı", e:"i", i:"i", o:"u", u:"u", ö:"ü", ü:"ü" }[v], a = "aıou".includes(v) ? "a" : "e";
+  const li = `${name}l${i}`, de = name + ("fstkçşhp".includes(end) ? "t" : "d") + a;
+  const f = { city: name, li, liyim: `${li}y${i}m`, liyiz: `${li}y${i}z`, de, den: de + "n", e: name + ("aeıioöuü".includes(end) ? "y" : "") + a, food: c.food, place: c.place };
+  return text.replace(/\{(\w+)\}/g, (_, k) => f[k]);
+}
+/* Aynı cümle herkesin elinden farklı çıkar: kimi hep küçük harf yazar, kimi noktasız, kimi "bende" der */
+function human(text, b) {
+  const h = [...b.name].reduce((s, c) => Math.imul(s, 31) + c.codePointAt(0) >>> 0, 7);
+  if (b.type === "genc" || h % 3 === 0) text = low(text);
+  else text = text[0].toLocaleUpperCase("tr") + text.slice(1);
+  if (h % 5 < 2) text = text.replace(/([Bb])en de(?!\p{L})/u, "$1ende").replace(/([Bb])iz de(?!\p{L})/u, "$1izde");
+  if (h % 4 === 1) text = text.replace(/(?<!\p{L})bir (?=\p{L})/u, "bi ");
+  if (h % 4 !== 0) text = text.replace(/,/g, "");
+  if (h % 7 < 2) text = text.replace(/\s*\p{Extended_Pictographic}\uFE0F?/gu, "") || text;
+  if (b.type === "teyze" && h % 2 && /\p{L}$/u.test(text)) text += pick(["", "..", " 🌹"]);
+  return text;
+}
+
 /* ---------- bot beyni ----------
    Botların yapacakları baştan saatleriyle yazılır; saati gelen görünür.
    Bu yüzden sayfa kapalıyken de etkileşim birikmiş olur. */
 function planBots(p) {
-  const order = shuffle(BOTS).filter(b => b.name !== p.who), used = new Set(), cap = low(p.caption);
-  const topic = TOPICS.filter(([keys]) => keys.some(k => cap.includes(k))).flatMap(t => t[1]);
+  const order = shuffle(BOTS).filter(b => b.name !== p.who), used = new Set();
+  const grave = [SAD, SICK].find(([keys]) => mentions(p.caption, keys));
+  const city = grave ? null : cityIn(p.caption);
+  const topics = TOPICS.filter(([keys]) => mentions(p.caption, keys));
+  const fresh = a => a.filter(x => !used.has(x));
   const nLikes = Math.round(BOTS.length * (0.35 + rnd() * 0.35)); // botların %35-70'i beğenir, gerisi beğenmez
-  let t = p.ts + 1500;
+  let t = p.ts + 3000;
   order.slice(0, nLikes).forEach((b, i) => {
-    t += (i < 8 ? 1500 : i < 18 ? 8000 : 60000) * (0.5 + rnd());
+    t += (i < 8 ? 3000 : i < 18 ? 12000 : 60000) * (0.3 + rnd() * 1.4);
     p.events.push({ id: uid(), type: "like", who: b.name, at: t });
   });
-  let ct = p.ts + 4000;
-  const nCom = 7 + Math.floor(rnd() * 6);
-  const nMeh = 2 + Math.floor(rnd() * 3);
-  const talkers = shuffle([...shuffle(order.slice(0, nLikes)).slice(0, nCom - nMeh), ...order.slice(nLikes, nLikes + nMeh)]);
-  const fans = new Set(order.slice(0, nLikes));
+  const nCom = 7 + Math.floor(rnd() * 6), nMeh = grave ? 0 : Math.floor(rnd() * 3);
+  const fans = order.slice(0, nLikes), meh = new Set(order.slice(nLikes, nLikes + nMeh));
+  // şehir geçiyorsa oralı olanlar kaçırmaz
+  const locals = city ? order.filter(b => !meh.has(b) && homeOf(b) === city.name).slice(0, 3) : [];
+  const residents = city ? order.filter(b => !meh.has(b) && !locals.includes(b) && livesOf(b) === city.name).slice(0, 1) : [];
+  const near = [...locals, ...residents];
+  const talkers = shuffle([...near, ...shuffle(fans.filter(b => !near.includes(b))).slice(0, Math.max(2, nCom - nMeh - near.length)), ...meh]);
+  let ct = p.ts + 6000, visits = 0;
+  const kind = [];
   talkers.forEach((b, i) => {
-    const own = TALK[b.type].filter(x => !used.has(x)), top = topic.filter(x => !used.has(x));
-    const text = pick(!fans.has(b) ? MEH.filter(x => !used.has(x)) : top.length && rnd() < .6 ? top : own);
-    used.add(text);
-    ct += (i < 4 ? 5000 : 35000) * (0.5 + rnd());
-    p.events.push({ id: uid(), type: "comment", who: b.name, at: ct, text });
+    const topic = fresh(topics.flatMap(x => [...x[1], ...(b.type === "teyze" ? x[2] : b.type === "genc" ? x[3] : [])]));
+    const visit = city ? fresh([...CITY_TALK.visit[b.type], ...(city.food ? CITY_TALK.food : []), ...(city.place ? CITY_TALK.place : [])]) : [];
+    const pool = grave ? fresh(grave[1]) : meh.has(b) ? fresh(MEH)
+      : locals.includes(b) ? fresh(CITY_TALK.home[b.type]) : residents.includes(b) ? fresh(CITY_TALK.lives[b.type])
+      : visit.length && visits < 3 && rnd() < .4 ? (visits++, visit)
+      : topic.length && rnd() < .6 ? topic : fresh([...TALK[b.type], ...MEDIA_TALK[p.kind][b.type]]);
+    if (!pool.length) return;
+    const raw = pick(pool); used.add(raw);
+    ct += (i < 4 ? 9000 : 45000) * (0.3 + rnd() * 1.4);
+    const e = { id: uid(), type: "comment", who: b.name, at: ct, text: human(city ? fillCity(raw, city.name) : raw, b) };
+    p.events.push(e);
+    if (!meh.has(b) && !raw.includes("?")) kind.push(e);
   });
-  if (isBot(p.who)) shuffle(p.events.filter(e => e.type === "comment" && fans.has(BOTS.find(b => b.name === e.who)))).slice(0, 2).forEach(c =>
-    p.events.push({ id: uid(), type: "comment", who: p.who, at: c.at + 6000 + rnd() * 20000, text: pick(["Teşekkür ederim 🥰", "Sağ ol canım ❤️", "Çok teşekkürler 🙏"]), parent: c.id }));
+  const owner = BOTS.find(b => b.name === p.who);
+  if (owner) { const thanks = shuffle(OWNER_THANKS); shuffle(kind).slice(0, 2).forEach((c, i) =>
+    p.events.push({ id: uid(), type: "comment", who: p.who, at: c.at + 15000 + rnd() * 60000, text: human(thanks[i], owner), parent: c.id })); }
 }
 /* Botların videolarını sıraya koyar; ts'si gelen akışta görünür */
 async function seedBotVideos() {
@@ -305,10 +480,19 @@ const shown = () => posts.filter(p => p.ts <= Date.now());
 const mine = () => posts.filter(p => !p.who);
 const ownerOf = p => p.who || "me";
 function planReply(p, c, target) {
-  const s = low(c.text), now = c.at, tome = c.who === "me";
-  const kind = /teşekk|sağ ?ol|eyvallah/.test(s) ? "thanks" : /selam|merhaba|naber/.test(s) ? "hello" : /\?/.test(s) ? "question" : /haha|😂|sjsj/.test(s) ? "laugh" : "any";
+  const s = fold(c.text), now = c.at, tome = c.who === "me", city = cityIn(c.text);
   const who = target && isBot(target.who) ? target.who : isBot(p.who) && rnd() < .7 ? p.who : pick(BOTS).name;
-  p.events.push({ id: uid(), type: "comment", who, at: now + 3000 + rnd() * 5000, text: pick(REPLY[kind]), parent: c.parent || c.id, tome });
+  const b = BOTS.find(x => x.name === who), home = homeOf(b);
+  // Biri doğrudan "bot musun" diye sorarsa doğrusunu söyler
+  const kind = /\bbot(sun|mu|musun|musunuz|lar|larsiniz)?\b.*\?|\bbot ?(mu|musun|sun)|yapay zeka|gercek (insan|kisi|mi)/.test(s) ? "bot"
+    : mentions(c.text, SAD[0]) ? "sad" : mentions(c.text, SICK[0]) ? "sick"
+    : /nereli|memleket ne/.test(s) ? "from" : /nasilsin|naber|ne haber|napiyo/.test(s) ? "how"
+    : /tesekk|\bsag ?ol|eyvallah/.test(s) ? "thanks" : /\b(selam|merhaba|slm|mrb)/.test(s) ? "hello"
+    : /haha|😂|🤣|sjsj|asdf/.test(s) ? "laugh" : /\b(kotu|berbat|sacma|igrenc|begenmedim)/.test(s) ? "bad"
+    : city ? "city" : /\?|\b(mi|mu|misin|musun)$/.test(s) ? "question" : "any";
+  const pool = kind === "sad" ? SAD[1] : kind === "sick" ? SICK[1] : kind === "city" ? CITY_TALK.reply[home === city.name ? "home" : "away"] : REPLY[kind];
+  const text = human(fillCity(pick(pool), kind === "city" ? city.name : home), b);
+  p.events.push({ id: uid(), type: "comment", who, at: now + 5000 + text.length * 150 + rnd() * 15000, text, parent: c.parent || c.id, tome });
   shuffle(BOTS).slice(0, 1 + Math.floor(rnd() * 4)).forEach((b, i) =>
     p.events.push({ id: uid(), type: "clike", who: b.name, target: c.id, tome, at: now + 2000 + i * 2500 * (1 + rnd()) }));
 }
@@ -434,7 +618,7 @@ const ACT = {
       return $("#botDlg").showModal();
     }
     const bot = BOTS.find(x => x.name === b.dataset.name), vids = shown().filter(p => p.who === bot.name), n = mine().flatMap(p => live(p, "comment")).filter(c => c.who === bot.name).length;
-    $("#botBody").innerHTML = `<div class="prof"><div class="row" style="justify-content:flex-start">${avatar(bot.name)}<div><h2 style="margin:0">${esc(bot.name)}</h2><span class="mute">Bot · sana ${n} yorum yaptı</span></div></div><p>${BIO[bot.type]}</p></div>${vids.length ? thumbs(vids) : ""}`;
+    $("#botBody").innerHTML = `<div class="prof"><div class="row" style="justify-content:flex-start">${avatar(bot.name)}<div><h2 style="margin:0">${esc(bot.name)}</h2><span class="mute">Bot · sana ${n} yorum yaptı</span></div></div><p>${esc(homeOf(bot))} · ${esc(BIO[bot.type][[...bot.name].length % 3])}</p></div>${vids.length ? thumbs(vids) : ""}`;
     $("#botDlg").showModal();
   },
   like(b) { const p = postOf(b); p.liked = !p.liked; saveLike(p, "post", p.liked); refresh(p); },
@@ -506,7 +690,7 @@ $("#upForm").onsubmit = async () => {
       await write(["posts", "media"], t => { t.objectStore("posts").put(p); t.objectStore("media").put(f, p.id); });
       posts.push(p); sortPosts(); urls.set(p.id, URL.createObjectURL(f));
     }
-    $("#upDlg").close(); view = "feed"; render(p.id); toast("Paylaşıldı, botlar yolda");
+    $("#upDlg").close(); view = "feed"; render(p.id); toast("Paylaşıldı");
     navigator.storage?.persist?.();
   } catch (e) { e.user ? toast(e.message) : cloud ? (console.error(e), toast("Yüklenemedi, internetini kontrol edip tekrar dene")) : fail(e); $("#share").disabled = false; }
   $("#share").textContent = "Paylaş";
@@ -525,9 +709,9 @@ $("#edForm").onsubmit = async () => {
 (async () => {
   try {
     db = await openDb();
-    // Firebase Hosting'de bu adres proje ayarlarını verir; dosyaya çift tıklayınca yoktur ve uygulama eskisi gibi yerel çalışır
-    const cfg = location.protocol.startsWith("http") && await fetch("/__/firebase/init.json").then(r => r.ok ? r.json() : null).catch(() => null);
-    if (cfg) { const { start } = await import("./online.js"); return await start(cfg); }
+    // firebase-config.js doluysa online; dosyaya çift tıklayınca ya da ayar boşken eskisi gibi yerel çalışır
+    const cfg = window.FIREBASE_CONFIG;
+    if (location.protocol.startsWith("http") && cfg?.apiKey) { const { start } = await import("./online.js"); return await start(cfg); }
     me = { ...me, ...(await read("kv", "get", "me") || {}) };
     posts = await read("posts", "getAll"); sortPosts();
     await seedBotVideos();
